@@ -1,0 +1,37 @@
+# Laravel / PHP
+backend/vendor/
+backend/.env
+backend/storage/logs/*.log
+backend/bootstrap/cache/*.php
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# General
+.env
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Databases / local files
+*.sqlite
+*.sqlite3
+*.db
+
+# Explicitly keep project files
+!backend/database/sql/
+DB/
+README.md
+!backend/composer.json
+!backend/composer.lock
+!frontend/package.json
+!frontend/package-lock.json
+
+backend/esquema_backend_arbol.txt
+frontend/esquema_frontend_arbol.txt
