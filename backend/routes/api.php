@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SystemStatusController;
 use App\Modules\pkg_Seguridad_Control_Institucional\CU01_IniciarSesion\Controllers\AuthController;
 use App\Modules\pkg_Seguridad_Control_Institucional\CU02_CerrarSesion\Controllers\LogoutController;
 use App\Modules\pkg_Seguridad_Control_Institucional\CU03_GestionarUsuariosRoles\Controllers\UsuarioRolController;
@@ -12,39 +13,10 @@ use App\Modules\pkg_Operacion_Planificacion_CUP\CU08_GestionarAulasHorariosTurno
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU09_GestionarInscripcionRequisitosPago\Controllers\PostulanteController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU10_GestionarGrupos\Controllers\GrupoController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU11_AsignarDocentesHorarios\Controllers\AsignacionAcademicaController;
-use App\Support\Responses\ApiResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/health', function () {
-    return ApiResponse::success(
-        [
-            'app' => 'CUP FICCT API',
-            'status' => 'running',
-        ],
-        'Backend CUP FICCT funcionando correctamente.'
-    );
-});
-
-Route::get('/db-check', function () {
-    try {
-        DB::selectOne('SELECT 1 AS ok');
-
-        return ApiResponse::success(
-            [
-                'database' => DB::connection()->getDatabaseName(),
-                'connection' => DB::getDefaultConnection(),
-            ],
-            'Conexion a PostgreSQL correcta.'
-        );
-    } catch (Throwable $exception) {
-        return ApiResponse::error(
-            'No se pudo conectar a PostgreSQL.',
-            ['detalle' => $exception->getMessage()],
-            500
-        );
-    }
-});
+Route::get('/health', [SystemStatusController::class, 'health']);
+Route::get('/db-check', [SystemStatusController::class, 'dbCheck']);
 
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/recuperar-password', [AuthController::class, 'recuperarPassword']);

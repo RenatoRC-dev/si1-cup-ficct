@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: si1-cup-ficct-postgres
+    environment:
+      POSTGRES_DB: CUP
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_example_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: si1-cup-ficct-backend
+    depends_on:
+      - postgres
+    environment:
+      PORT: 8080
+      APP_NAME: CUP FICCT
+      APP_ENV: production
+      APP_KEY: base64:replace_with_local_generated_key
+      APP_DEBUG: "false"
+      APP_URL: http://127.0.0.1:8000
+      FRONTEND_URL: http://localhost:5173
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: CUP
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres_example_password
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      RUN_CUP_INSTALL_DB: "false"
+      RUN_CUP_CREATE_ADMIN: "false"
+    ports:
+      - "8000:8080"
+
+volumes:
+  pgdata:
