@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-PORT="${PORT:-8080}"
+PORT="${PORT:-10000}"
 
 sed -ri "s/Listen [0-9]+/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -ri "s/<VirtualHost \\*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
@@ -15,13 +15,5 @@ php artisan route:clear
 php artisan view:clear
 php artisan config:cache
 php artisan route:cache
-
-if [ "${RUN_CUP_INSTALL_DB:-false}" = "true" ]; then
-    php artisan cup:install-db
-fi
-
-if [ "${RUN_CUP_CREATE_ADMIN:-false}" = "true" ]; then
-    php artisan cup:create-admin
-fi
 
 exec apache2-foreground
