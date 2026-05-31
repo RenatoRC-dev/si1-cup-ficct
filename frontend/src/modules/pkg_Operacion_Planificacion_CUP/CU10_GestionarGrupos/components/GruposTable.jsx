@@ -50,5 +50,5 @@ export default function GruposTable({
     },
   ]
 
-  return <Table columns={columns} rows={grupos} emptyMessage="No hay grupos registrados." />
+  return <Table columns={columns} rows={grupos} emptyMessage="No existen grupos registrados." />
 }

@@ -3,10 +3,12 @@ import { useAuth } from '../../../../app/AppProviders'
 import Badge from '../../../../shared/components/Badge'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 import Modal from '../../../../shared/components/Modal'
 import PageHeader from '../../../../shared/components/PageHeader'
 import Select from '../../../../shared/components/Select'
 import Table from '../../../../shared/components/Table'
+import { getEstadoTone } from '../../../../shared/utils/formatters'
 import MateriaForm from '../components/MateriaForm'
 import MateriasTable from '../components/MateriasTable'
 import {
@@ -19,6 +21,8 @@ import {
   getMateriasGestionApi,
   updateMateriaApi,
 } from '../services/materiasApi'
+
+const MATERIAS_BASE = ['Computacion', 'Matematicas', 'Ingles', 'Fisica']
 
 export default function MateriasPage() {
   const { roles } = useAuth()
@@ -36,6 +40,11 @@ export default function MateriasPage() {
 
   const canManage = roleNames.includes('ADMINISTRADOR_ACADEMICO')
   const gestionCerrada = asignadasData?.gestion?.estado === 'CERRADA'
+  const resumen = useMemo(() => ({
+    activas: materias.filter((item) => item.estado === 'ACTIVO').length,
+    inactivas: materias.filter((item) => item.estado === 'INACTIVO').length,
+    gestionesDisponibles: gestiones.length,
+  }), [gestiones, materias])
 
   async function loadBaseData() {
     try {
@@ -79,6 +88,8 @@ export default function MateriasPage() {
   useEffect(() => {
     if (selectedGestionId) {
       loadAsignadas(selectedGestionId)
+    } else {
+      setAsignadasData(null)
     }
   }, [selectedGestionId])
 
@@ -134,7 +145,7 @@ export default function MateriasPage() {
 
   async function handleAsignar() {
     if (!selectedGestionId || !selectedMateriaId) {
-      setError('Seleccione una gestión y una materia activa para asignar.')
+      setError('Seleccione una gestion y una materia activa para continuar.')
       return
     }
 
@@ -175,13 +186,13 @@ export default function MateriasPage() {
     },
     {
       key: 'codigo',
-      label: 'Código',
+      label: 'Codigo',
       render: (row) => row.materia?.codigo || '-',
     },
     {
       key: 'estado',
-      label: 'Estado asignación',
-      render: (row) => <Badge tone={row.estado === 'ACTIVO' ? 'success' : 'neutral'}>{row.estado}</Badge>,
+      label: 'Estado',
+      render: (row) => <Badge tone={getEstadoTone(row.estado)}>{row.estado}</Badge>,
     },
   ]
 
@@ -192,9 +203,9 @@ export default function MateriasPage() {
   return (
     <section className="stack-lg">
       <PageHeader
-        eyebrow="Configuración académica CUP"
+        eyebrow="Configuracion academica CUP"
         title="Materias CUP"
-        description="Registro de materias base y asignación a gestiones activas del CUP."
+        description="Las materias del CUP se usan para formar grupos, contratar docentes compatibles y registrar evaluaciones."
         actions={(
           <Button
             onClick={() => {
@@ -213,85 +224,124 @@ export default function MateriasPage() {
         <p className="feedback">Cargando materias y gestiones...</p>
       ) : (
         <>
+          <div className="summary-grid">
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Materias activas</span>
+              <strong>{resumen.activas}</strong>
+            </Card>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Materias inactivas</span>
+              <strong>{resumen.inactivas}</strong>
+            </Card>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Gestiones disponibles</span>
+              <strong>{resumen.gestionesDisponibles}</strong>
+            </Card>
+          </div>
+
           <div className="grid-two">
             <Card className="card--padded stack-md">
               <div className="stack-sm">
-                <h2>Asignar materia a gestión</h2>
+                <h2>Seleccion de gestion</h2>
                 <p className="page-description">
-                  La materia debe estar activa antes de vincularse a la gestión.
+                  Seleccione una gestion para revisar las materias ya disponibles y agregar nuevas asignaciones.
                 </p>
               </div>
 
-              <Select
-                label="Gestión CUP"
-                value={selectedGestionId}
-                onChange={(event) => setSelectedGestionId(event.target.value)}
-                options={gestiones.map((gestion) => ({
-                  value: gestion.id,
-                  label: `${gestion.codigo} - ${gestion.nombre}`,
-                }))}
-              />
+              {gestiones.length === 0 ? (
+                <EmptyState
+                  title="No existen gestiones disponibles."
+                  description="Primero registre una gestion CUP para organizar la oferta academica."
+                />
+              ) : (
+                <>
+                  <Select
+                    label="Gestion CUP"
+                    value={selectedGestionId}
+                    onChange={(event) => setSelectedGestionId(event.target.value)}
+                    options={gestiones.map((gestion) => ({
+                      value: gestion.id,
+                      label: `${gestion.codigo} - ${gestion.nombre}`,
+                    }))}
+                  />
 
-              <Select
-                label="Materia disponible"
-                value={selectedMateriaId}
-                onChange={(event) => setSelectedMateriaId(event.target.value)}
-                options={materiasDisponibles}
-                placeholder={selectedGestionId ? 'Seleccione una materia' : 'Primero seleccione una gestión'}
-              />
+                  <Select
+                    label="Materia disponible"
+                    value={selectedMateriaId}
+                    onChange={(event) => setSelectedMateriaId(event.target.value)}
+                    options={materiasDisponibles}
+                    placeholder={selectedGestionId ? 'Seleccione una materia' : 'Primero seleccione una gestion'}
+                  />
 
-              {gestionCerrada && (
-                <div className="notice notice--warning">
-                  La gestión seleccionada está cerrada. Ya no es posible asignarle nuevas materias.
-                </div>
+                  {gestionCerrada ? (
+                    <div className="notice notice--warning">
+                      La gestion seleccionada esta cerrada. Sus materias se muestran solo como referencia academica.
+                    </div>
+                  ) : null}
+
+                  <Button
+                    onClick={handleAsignar}
+                    disabled={saving || !selectedGestionId || !selectedMateriaId || gestionCerrada}
+                  >
+                    {saving ? 'Asignando...' : 'Asignar materia'}
+                  </Button>
+                </>
               )}
-
-              <Button
-                onClick={handleAsignar}
-                disabled={saving || !selectedGestionId || !selectedMateriaId || gestionCerrada}
-              >
-                {saving ? 'Asignando...' : 'Asignar materia'}
-              </Button>
             </Card>
 
             <Card className="card--padded stack-md">
               <div className="stack-sm">
-                <h2>Materias base esperadas</h2>
+                <h2>Materias base de referencia</h2>
                 <p className="page-description">
-                  El proyecto contempla como referencia Computación, Matemáticas, Inglés y Física.
+                  Estas materias suelen organizar la planificacion inicial del Curso Preuniversitario.
                 </p>
               </div>
+
               <div className="badge-list">
-                <Badge tone="info">Computación</Badge>
-                <Badge tone="info">Matemáticas</Badge>
-                <Badge tone="info">Inglés</Badge>
-                <Badge tone="info">Física</Badge>
+                {MATERIAS_BASE.map((materia) => (
+                  <Badge key={materia} tone="info">{materia}</Badge>
+                ))}
               </div>
             </Card>
           </div>
 
-          {asignadasData && (
-            <Card className="card--padded stack-lg">
-              <div className="stack-sm">
-                <h2>Materias asignadas a la gestión</h2>
-                <p className="page-description">
-                  Gestión seleccionada: {asignadasData.gestion?.codigo} - {asignadasData.gestion?.nombre}
-                </p>
-              </div>
+          <Card className="card--padded stack-lg">
+            <div className="stack-sm">
+              <h2>Materias asignadas a la gestion</h2>
+              <p className="page-description">
+                Revise que la gestion tenga la oferta academica necesaria antes de formar grupos y programar docentes.
+              </p>
+            </div>
 
-              <Table
-                columns={materiasAsignadasColumns}
-                rows={asignadasData.materias || []}
-                emptyMessage="No hay materias asignadas para esta gestión."
+            {asignadasData ? (
+              <>
+                <div className="selection-summary">
+                  <div className="selection-summary__meta">
+                    <Badge tone="info">{asignadasData.gestion?.codigo}</Badge>
+                    <Badge tone={getEstadoTone(asignadasData.gestion?.estado)}>{asignadasData.gestion?.estado}</Badge>
+                  </div>
+                  <strong>{asignadasData.gestion?.nombre}</strong>
+                </div>
+
+                <Table
+                  columns={materiasAsignadasColumns}
+                  rows={asignadasData.materias || []}
+                  emptyMessage="No existen materias asignadas para esta gestion."
+                />
+              </>
+            ) : (
+              <EmptyState
+                title="Seleccione una gestion para continuar."
+                description="Al elegir una gestion podra revisar y ampliar las materias disponibles para el CUP."
               />
-            </Card>
-          )}
+            )}
+          </Card>
 
           <Card className="card--padded stack-lg">
             <div className="stack-sm">
-              <h2>Materias registradas</h2>
+              <h2>Catalogo de materias</h2>
               <p className="page-description">
-                Puede editar o inactivar materias sin eliminarlas físicamente de la base de datos.
+                Mantenga actualizado este catalogo para organizar grupos, contrataciones y futuras evaluaciones.
               </p>
             </div>
 

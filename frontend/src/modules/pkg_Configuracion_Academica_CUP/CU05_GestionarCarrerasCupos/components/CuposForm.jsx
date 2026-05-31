@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import Badge from '../../../../shared/components/Badge'
 import Button from '../../../../shared/components/Button'
-import Card from '../../../../shared/components/Card'
 import Input from '../../../../shared/components/Input'
+import Table from '../../../../shared/components/Table'
+import { getEstadoTone } from '../../../../shared/utils/formatters'
 
 function buildValues(cupos) {
   return cupos.reduce((accumulator, item) => {
@@ -51,35 +52,54 @@ export default function CuposForm({ gestion, cupos, loading, disabled = false, o
     onSubmit({ cupos: payload })
   }
 
+  const columns = [
+    { key: 'nombre', label: 'Carrera' },
+    { key: 'codigo', label: 'Codigo' },
+    {
+      key: 'cupo',
+      label: 'Cupo',
+      render: (row) => (
+        <Input
+          label=""
+          type="number"
+          min="1"
+          value={values[row.carrera_id] ?? ''}
+          disabled={disabled || row.estado_carrera !== 'ACTIVO'}
+          onChange={(event) => handleChange(row.carrera_id, event.target.value)}
+          hint={row.estado_carrera !== 'ACTIVO' ? 'Carrera inactiva' : undefined}
+        />
+      ),
+    },
+    {
+      key: 'estado_carrera',
+      label: 'Estado',
+      render: (row) => <Badge tone={getEstadoTone(row.estado_carrera)}>{row.estado_carrera}</Badge>,
+    },
+    {
+      key: 'accion',
+      label: 'Accion',
+      render: (row) => (
+        row.estado_carrera === 'ACTIVO'
+          ? <span className="page-description">Editable</span>
+          : <span className="page-description">No disponible</span>
+      ),
+    },
+  ]
+
   return (
     <form className="stack-lg" onSubmit={handleSubmit}>
-      <div className="actions">
-        <Badge tone="info">{gestion?.codigo}</Badge>
-        <Badge tone="neutral">{gestion?.estado}</Badge>
+      <div className="selection-summary">
+        <div className="selection-summary__meta">
+          <Badge tone="info">{gestion?.codigo}</Badge>
+          <Badge tone={getEstadoTone(gestion?.estado)}>{gestion?.estado}</Badge>
+        </div>
       </div>
 
-      <div className="stack-md">
-        {cupos.map((item) => (
-          <Card key={item.carrera_id} className="card--soft card--padded stack-sm">
-            <div className="actions">
-              <strong>{item.nombre}</strong>
-              <Badge tone={item.estado_carrera === 'ACTIVO' ? 'success' : 'neutral'}>
-                {item.estado_carrera}
-              </Badge>
-            </div>
-            <p className="page-description">Código {item.codigo}</p>
-            <Input
-              label="Cupo"
-              type="number"
-              min="1"
-              value={values[item.carrera_id] ?? ''}
-              disabled={disabled || item.estado_carrera !== 'ACTIVO'}
-              onChange={(event) => handleChange(item.carrera_id, event.target.value)}
-              hint={item.estado_carrera !== 'ACTIVO' ? 'La carrera está inactiva.' : undefined}
-            />
-          </Card>
-        ))}
-      </div>
+      <Table
+        columns={columns}
+        rows={cupos.map((item) => ({ ...item, id: item.carrera_id }))}
+        emptyMessage="No existen carreras disponibles para esta gestion."
+      />
 
       {error && <p className="feedback feedback--error">{error}</p>}
 

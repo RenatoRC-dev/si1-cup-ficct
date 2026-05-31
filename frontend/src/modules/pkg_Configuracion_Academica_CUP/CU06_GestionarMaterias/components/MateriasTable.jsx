@@ -1,28 +1,37 @@
 import Badge from '../../../../shared/components/Badge'
 import Button from '../../../../shared/components/Button'
 import Table from '../../../../shared/components/Table'
-
-function getEstadoTone(estado) {
-  return estado === 'ACTIVO' ? 'success' : 'neutral'
-}
+import { getEstadoTone } from '../../../../shared/utils/formatters'
 
 export default function MateriasTable({ materias, onEdit, onToggleEstado }) {
   const columns = [
-    { key: 'codigo', label: 'Código' },
-    { key: 'nombre', label: 'Nombre' },
+    { key: 'codigo', label: 'Codigo' },
+    { key: 'nombre', label: 'Materia' },
+    {
+      key: 'gestiones',
+      label: 'Gestiones asignadas',
+      render: (row) => (
+        row.gestiones?.length ? (
+          <div className="badge-list">
+            {row.gestiones.map((gestion) => (
+              <Badge key={gestion.id} tone={getEstadoTone(gestion.estado)}>
+                {gestion.codigo}
+              </Badge>
+            ))}
+          </div>
+        ) : (
+          <span className="page-description">Sin asignacion vigente</span>
+        )
+      ),
+    },
     {
       key: 'estado',
       label: 'Estado',
       render: (row) => <Badge tone={getEstadoTone(row.estado)}>{row.estado}</Badge>,
     },
     {
-      key: 'cantidad_gestiones',
-      label: 'Gestiones asignadas',
-      render: (row) => row.cantidad_gestiones ?? 0,
-    },
-    {
       key: 'acciones',
-      label: 'Acciones',
+      label: 'Accion',
       render: (row) => (
         <div className="actions">
           <Button variant="ghost" size="sm" onClick={() => onEdit(row)}>
@@ -36,5 +45,5 @@ export default function MateriasTable({ materias, onEdit, onToggleEstado }) {
     },
   ]
 
-  return <Table columns={columns} rows={materias} emptyMessage="No hay materias registradas." />
+  return <Table columns={columns} rows={materias} emptyMessage="No existen materias registradas." />
 }

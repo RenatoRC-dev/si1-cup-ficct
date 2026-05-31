@@ -8,6 +8,7 @@ use App\Modules\pkg_Seguridad_Control_Institucional\CU12_ConsultarBitacora\Contr
 use App\Modules\pkg_Configuracion_Academica_CUP\CU04_GestionarGestiones\Controllers\GestionController;
 use App\Modules\pkg_Configuracion_Academica_CUP\CU05_GestionarCarrerasCupos\Controllers\CarreraCupoController;
 use App\Modules\pkg_Configuracion_Academica_CUP\CU06_GestionarMaterias\Controllers\MateriaController;
+use App\Modules\pkg_Configuracion_Academica_CUP\CatalogosLocalidades\Controllers\LocalidadController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU07_GestionarDocentes\Controllers\DocenteController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU08_GestionarAulasHorariosTurnos\Controllers\AulaHorarioController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU09_GestionarInscripcionRequisitosPago\Controllers\PostulanteController;
@@ -62,6 +63,12 @@ Route::middleware('cup.auth')->group(function () {
     Route::get('/gestiones/{gestionId}/materias', [MateriaController::class, 'consultarMateriasGestion']);
     Route::post('/gestiones/{gestionId}/materias', [MateriaController::class, 'asignarGestion']);
 
+    Route::get('/localidades', [LocalidadController::class, 'index']);
+    Route::get('/localidades/catalogos', [LocalidadController::class, 'catalogos']);
+    Route::post('/localidades', [LocalidadController::class, 'store']);
+    Route::put('/localidades/{id}', [LocalidadController::class, 'update']);
+    Route::patch('/localidades/{id}/estado', [LocalidadController::class, 'cambiarEstado']);
+
     Route::get('/docentes', [DocenteController::class, 'index']);
     Route::post('/docentes', [DocenteController::class, 'store']);
     Route::get('/docentes/catalogos', [DocenteController::class, 'catalogos']);
@@ -81,6 +88,7 @@ Route::middleware('cup.auth')->group(function () {
 
     Route::get('/turnos', [AulaHorarioController::class, 'turnos']);
     Route::post('/turnos', [AulaHorarioController::class, 'storeTurno']);
+    Route::patch('/turnos/{id}/estado', [AulaHorarioController::class, 'cambiarEstadoTurno']);
 
     Route::get('/bloques-horarios', [AulaHorarioController::class, 'bloques']);
     Route::post('/bloques-horarios', [AulaHorarioController::class, 'storeBloque']);

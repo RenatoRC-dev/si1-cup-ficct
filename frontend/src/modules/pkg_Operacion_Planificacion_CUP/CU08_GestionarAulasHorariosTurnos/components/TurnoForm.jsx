@@ -2,11 +2,12 @@ import { useState } from 'react'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
 import Select from '../../../../shared/components/Select'
+import { formatTurnoLabel } from '../../../../shared/utils/formatters'
 
 const TURNOS = [
-  { value: 'MANANA', label: 'MANANA' },
-  { value: 'TARDE', label: 'TARDE' },
-  { value: 'NOCHE', label: 'NOCHE' },
+  { value: 'MANANA', label: formatTurnoLabel('MANANA') },
+  { value: 'TARDE', label: formatTurnoLabel('TARDE') },
+  { value: 'NOCHE', label: formatTurnoLabel('NOCHE') },
 ]
 
 export default function TurnoForm({ onSubmit, loading }) {
@@ -30,7 +31,9 @@ export default function TurnoForm({ onSubmit, loading }) {
       <Card className="card--soft card--padded stack-lg">
         <div className="stack-sm">
           <h3>Registrar turno</h3>
-          <p className="page-description">Use solo los valores permitidos por la base: MANANA, TARDE y NOCHE.</p>
+          <p className="page-description">
+            Defina los turnos institucionales para organizar bloques reutilizables durante la gestion.
+          </p>
         </div>
 
         <Select

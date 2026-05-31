@@ -3,8 +3,11 @@ import { useAuth } from '../../../../app/AppProviders'
 import Badge from '../../../../shared/components/Badge'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 import Modal from '../../../../shared/components/Modal'
 import PageHeader from '../../../../shared/components/PageHeader'
+import Table from '../../../../shared/components/Table'
+import { getEstadoTone } from '../../../../shared/utils/formatters'
 import PagoPanel from '../components/PagoPanel'
 import PostulanteForm from '../components/PostulanteForm'
 import PostulantesTable from '../components/PostulantesTable'
@@ -39,6 +42,10 @@ export default function InscripcionPostulantesPage() {
   const [selectedPostulante, setSelectedPostulante] = useState(null)
 
   const canManage = roleNames.includes('ADMINISTRADOR_ACADEMICO')
+  const gestionesPorId = useMemo(
+    () => new Map((catalogos.gestiones || []).map((item) => [item.id, item])),
+    [catalogos.gestiones],
+  )
 
   async function loadData() {
     try {
@@ -76,7 +83,7 @@ export default function InscripcionPostulantesPage() {
       setError('')
       setModalMode(mode)
 
-      if (! postulante) {
+      if (!postulante) {
         setSelectedPostulante(null)
         return
       }
@@ -139,11 +146,11 @@ export default function InscripcionPostulantesPage() {
     }
   }
 
-  async function handleConfirmPago(payload) {
+  async function handleConfirmPago(form) {
     try {
       setSaving(true)
       setError('')
-      await confirmPagoPostulanteApi(selectedPostulante.id, payload)
+      await confirmPagoPostulanteApi(selectedPostulante.id, form)
       const response = await getPostulanteDetalleApi(selectedPostulante.id)
       setSelectedPostulante(response.data)
       await loadData()
@@ -170,6 +177,49 @@ export default function InscripcionPostulantesPage() {
     pagosConfirmados: postulantes.filter((item) => item.tiene_pago_confirmado).length,
   }), [postulantes])
 
+  const requisitosRows = useMemo(
+    () => (catalogos.requisitos || []).map((item) => ({
+      ...item,
+      gestion: gestionesPorId.get(item.gestion_id) || null,
+    })),
+    [catalogos.requisitos, gestionesPorId],
+  )
+
+  const requisitosColumns = [
+    { key: 'nombre', label: 'Nombre' },
+    {
+      key: 'gestion',
+      label: 'Gestion',
+      render: (row) => row.gestion?.codigo || '-',
+    },
+    {
+      key: 'obligatorio',
+      label: 'Obligatorio',
+      render: (row) => <Badge tone={row.obligatorio ? 'warning' : 'info'}>{row.obligatorio ? 'Si' : 'No'}</Badge>,
+    },
+    {
+      key: 'estado',
+      label: 'Estado',
+      render: (row) => <Badge tone={getEstadoTone(row.estado)}>{row.estado}</Badge>,
+    },
+    {
+      key: 'accion',
+      label: 'Accion',
+      render: () => <span className="page-description">Validacion documental</span>,
+    },
+  ]
+
+  const pasarelasColumns = [
+    { key: 'nombre', label: 'Nombre' },
+    { key: 'proveedor', label: 'Proveedor' },
+    { key: 'ambiente', label: 'Ambiente' },
+    {
+      key: 'estado',
+      label: 'Estado',
+      render: (row) => <Badge tone={getEstadoTone(row.estado)}>{row.estado}</Badge>,
+    },
+  ]
+
   if (!canManage) {
     return <p className="feedback feedback--error">No tiene permisos para gestionar postulantes.</p>
   }
@@ -179,7 +229,7 @@ export default function InscripcionPostulantesPage() {
       <PageHeader
         eyebrow="Operacion y planificacion CUP"
         title="Inscripcion, requisitos y pago"
-        description="Registro del postulante, validacion documental y confirmacion de pago antes de habilitar."
+        description="Los requisitos y pasarelas permiten consolidar la inscripcion despues de que el postulante presenta sus documentos fisicos."
         actions={<Button onClick={() => openModal('create')}>Nuevo postulante</Button>}
       />
 
@@ -189,26 +239,29 @@ export default function InscripcionPostulantesPage() {
         <p className="feedback">Cargando postulantes...</p>
       ) : (
         <>
-          <div className="grid-three">
-            <Card className="card--padded stack-sm">
-              <h2>Habilitados</h2>
+          <div className="summary-grid">
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Postulantes habilitados</span>
               <strong>{resumen.habilitados}</strong>
             </Card>
-            <Card className="card--padded stack-sm">
-              <h2>Pendientes</h2>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Postulantes pendientes</span>
               <strong>{resumen.pendientes}</strong>
             </Card>
-            <Card className="card--padded stack-sm">
-              <h2>Con pago confirmado</h2>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Pagos confirmados</span>
               <strong>{resumen.pagosConfirmados}</strong>
             </Card>
           </div>
 
           <Card className="card--padded stack-lg">
             <div className="stack-sm">
-              <h2>Postulantes registrados</h2>
-              <p className="page-description">La habilitacion solo se ejecuta cuando requisitos y pago ya pasaron sus validaciones.</p>
+              <h2>Postulantes</h2>
+              <p className="page-description">
+                Desde aqui puede registrar datos, revisar documentos, confirmar pagos y habilitar al postulante para el CUP.
+              </p>
             </div>
+
             <PostulantesTable
               postulantes={postulantes}
               onEdit={(row) => openModal('edit', row)}
@@ -220,28 +273,63 @@ export default function InscripcionPostulantesPage() {
 
           <Card className="card--padded stack-lg">
             <div className="stack-sm">
-              <h2>Catalogos base</h2>
-              <p className="page-description">Se cargan desde backend para evitar opciones fuera de gestion.</p>
+              <h2>Requisitos</h2>
+              <p className="page-description">
+                Cada requisito se utiliza para revisar el expediente del postulante dentro de la gestion correspondiente.
+              </p>
             </div>
-            <div className="grid-three">
-              <div className="stack-sm">
-                <strong>Gestiones</strong>
-                <div className="badge-list">
-                  {catalogos.gestiones.map((item) => <Badge key={item.id} tone="info">{item.codigo}</Badge>)}
-                </div>
+
+            {requisitosRows.length ? (
+              <Table
+                columns={requisitosColumns}
+                rows={requisitosRows}
+                emptyMessage="No existen requisitos disponibles."
+              />
+            ) : (
+              <EmptyState
+                title="No existen requisitos disponibles."
+                description="Registre los requisitos de cada gestion antes de consolidar la inscripcion."
+              />
+            )}
+          </Card>
+
+          <Card className="card--padded stack-lg">
+            <div className="stack-sm">
+              <h2>Pasarelas de pago</h2>
+              <p className="page-description">
+                Estas opciones permiten registrar y verificar los pagos usados durante el proceso de inscripcion.
+              </p>
+            </div>
+
+            {(catalogos.pasarelas || []).length ? (
+              <Table
+                columns={pasarelasColumns}
+                rows={catalogos.pasarelas}
+                emptyMessage="No existen pasarelas de pago disponibles."
+              />
+            ) : (
+              <EmptyState
+                title="No existen pasarelas de pago disponibles."
+                description="Registre al menos una pasarela activa para comenzar el control de pagos."
+              />
+            )}
+          </Card>
+
+          <Card className="card--padded stack-lg">
+            <div className="stack-sm">
+              <h2>Preinscripcion publica</h2>
+              <p className="page-description">
+                La preinscripcion publica se realiza fuera del panel administrativo y deja al postulante en estado pendiente.
+              </p>
+            </div>
+            <div className="selection-summary">
+              <div className="selection-summary__meta">
+                <Badge tone="info">Sin inicio de sesion</Badge>
+                <Badge tone="warning">Codigo no generado</Badge>
               </div>
-              <div className="stack-sm">
-                <strong>Requisitos activos</strong>
-                <div className="badge-list">
-                  {catalogos.requisitos.map((item) => <Badge key={item.id} tone="info">{item.nombre}</Badge>)}
-                </div>
-              </div>
-              <div className="stack-sm">
-                <strong>Pasarelas</strong>
-                <div className="badge-list">
-                  {catalogos.pasarelas.map((item) => <Badge key={item.id} tone="info">{item.nombre}</Badge>)}
-                </div>
-              </div>
+              <span className="page-description">
+                El codigo de registro se asigna cuando documentos y pago ya fueron revisados por la administracion.
+              </span>
             </div>
           </Card>
         </>

@@ -3,6 +3,7 @@ import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
 import Input from '../../../../shared/components/Input'
 import Select from '../../../../shared/components/Select'
+import { formatTurnoLabel } from '../../../../shared/utils/formatters'
 
 function buildInitialState(bloque) {
   return {
@@ -38,7 +39,9 @@ export default function BloqueHorarioForm({ bloque, turnos, onSubmit, loading })
       <Card className="card--soft card--padded stack-lg">
         <div className="stack-sm">
           <h3>Bloque horario</h3>
-          <p className="page-description">El horario debe quedar dentro de un turno y con hora inicio menor a hora fin.</p>
+          <p className="page-description">
+            Registre una franja horaria reutilizable. El dia especifico se define despues al crear la asignacion academica.
+          </p>
         </div>
 
         <div className="grid-two">
@@ -49,7 +52,7 @@ export default function BloqueHorarioForm({ bloque, turnos, onSubmit, loading })
             onChange={handleChange}
             options={turnos.map((turno) => ({
               value: turno.id,
-              label: turno.nombre,
+              label: formatTurnoLabel(turno.nombre),
             }))}
           />
           <Input label="Nombre" name="nombre" value={form.nombre} onChange={handleChange} />

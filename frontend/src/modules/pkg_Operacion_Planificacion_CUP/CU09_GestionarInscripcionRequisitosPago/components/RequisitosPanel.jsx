@@ -47,7 +47,9 @@ export default function RequisitosPanel({ postulante, requisitos, onSubmit, load
       <Card className="card--soft card--padded stack-lg">
         <div className="stack-sm">
           <h3>Requisitos documentales</h3>
-          <p className="page-description">Los requisitos obligatorios deben quedar validos antes de habilitar.</p>
+          <p className="page-description">
+            Los requisitos obligatorios deben quedar validados antes de habilitar la inscripcion.
+          </p>
         </div>
 
         {rows.map((row, index) => (

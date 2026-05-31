@@ -3,10 +3,12 @@ import { useAuth } from '../../../../app/AppProviders'
 import Badge from '../../../../shared/components/Badge'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 import Modal from '../../../../shared/components/Modal'
 import PageHeader from '../../../../shared/components/PageHeader'
 import Select from '../../../../shared/components/Select'
 import Table from '../../../../shared/components/Table'
+import { getEstadoTone } from '../../../../shared/utils/formatters'
 import CarreraForm from '../components/CarreraForm'
 import CuposForm from '../components/CuposForm'
 import {
@@ -19,10 +21,6 @@ import {
   saveCuposGestionApi,
   updateCarreraApi,
 } from '../services/carrerasCuposApi'
-
-function getEstadoTone(estado) {
-  return estado === 'ACTIVO' ? 'success' : 'neutral'
-}
 
 export default function CarrerasCuposPage() {
   const { roles } = useAuth()
@@ -39,6 +37,11 @@ export default function CarrerasCuposPage() {
 
   const canManage = roleNames.includes('ADMINISTRADOR_ACADEMICO')
   const gestionCerrada = cuposData?.gestion?.estado === 'CERRADA'
+  const resumen = useMemo(() => ({
+    carrerasActivas: carreras.filter((item) => item.estado === 'ACTIVO').length,
+    gestionesDisponibles: gestiones.length,
+    gestionesCerradas: gestiones.filter((item) => item.estado === 'CERRADA').length,
+  }), [carreras, gestiones])
 
   async function loadBaseData() {
     try {
@@ -149,9 +152,9 @@ export default function CarrerasCuposPage() {
     }
   }
 
-  const columns = useMemo(() => ([
-    { key: 'codigo', label: 'Código' },
-    { key: 'nombre', label: 'Nombre' },
+  const columns = [
+    { key: 'nombre', label: 'Carrera' },
+    { key: 'codigo', label: 'Codigo' },
     {
       key: 'estado',
       label: 'Estado',
@@ -159,7 +162,7 @@ export default function CarrerasCuposPage() {
     },
     {
       key: 'acciones',
-      label: 'Acciones',
+      label: 'Accion',
       render: (row) => (
         <div className="actions">
           <Button variant="ghost" size="sm" onClick={() => handleEdit(row)}>
@@ -171,7 +174,7 @@ export default function CarrerasCuposPage() {
         </div>
       ),
     },
-  ]), [])
+  ]
 
   if (!canManage) {
     return <p className="feedback feedback--error">No tiene permisos para gestionar carreras y cupos.</p>
@@ -180,9 +183,9 @@ export default function CarrerasCuposPage() {
   return (
     <section className="stack-lg">
       <PageHeader
-        eyebrow="Configuración académica CUP"
+        eyebrow="Configuracion academica CUP"
         title="Carreras y cupos"
-        description="Registro de carreras y definición de cupos por gestión CUP."
+        description="Defina las carreras disponibles y los cupos que se ofreceran en cada gestion del CUP."
         actions={(
           <Button
             onClick={() => {
@@ -201,58 +204,90 @@ export default function CarrerasCuposPage() {
         <p className="feedback">Cargando carreras y gestiones...</p>
       ) : (
         <>
+          <div className="summary-grid">
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Carreras activas</span>
+              <strong>{resumen.carrerasActivas}</strong>
+            </Card>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Gestiones disponibles</span>
+              <strong>{resumen.gestionesDisponibles}</strong>
+            </Card>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Gestiones cerradas</span>
+              <strong>{resumen.gestionesCerradas}</strong>
+            </Card>
+          </div>
+
           <div className="grid-two">
             <Card className="card--padded stack-md">
               <div className="stack-sm">
-                <h2>Gestión para definir cupos</h2>
+                <h2>Resumen de gestiones</h2>
                 <p className="page-description">
-                  Seleccione una gestión existente para consultar y guardar cupos por carrera.
+                  Seleccione una gestion para consultar o definir los cupos por carrera.
                 </p>
               </div>
 
-              <Select
-                label="Gestión CUP"
-                value={selectedGestionId}
-                onChange={(event) => setSelectedGestionId(event.target.value)}
-                options={gestiones.map((gestion) => ({
-                  value: gestion.id,
-                  label: `${gestion.codigo} - ${gestion.nombre}`,
-                }))}
-              />
+              {gestiones.length === 0 ? (
+                <EmptyState
+                  title="No existen gestiones disponibles."
+                  description="Primero registre una gestion CUP para definir la oferta por carrera."
+                />
+              ) : (
+                <Select
+                  label="Gestion CUP"
+                  value={selectedGestionId}
+                  onChange={(event) => setSelectedGestionId(event.target.value)}
+                  options={gestiones.map((gestion) => ({
+                    value: gestion.id,
+                    label: `${gestion.codigo} - ${gestion.nombre}`,
+                  }))}
+                />
+              )}
             </Card>
 
             <Card className="card--padded stack-md">
               <div className="stack-sm">
-                <h2>Estado de la selección</h2>
+                <h2>Estado de la configuracion</h2>
                 <p className="page-description">
-                  La configuración de cupos usa la columna real <strong>cupo</strong> de la base de datos.
+                  Revise la disponibilidad de la gestion antes de guardar cambios en la oferta por carrera.
                 </p>
               </div>
 
               {cuposData ? (
-                <div className="stack-sm">
-                  <Badge tone="info">{cuposData.gestion?.codigo}</Badge>
+                <div className="selection-summary">
+                  <div className="selection-summary__meta">
+                    <Badge tone="info">{cuposData.gestion?.codigo}</Badge>
+                    <Badge tone={getEstadoTone(cuposData.gestion?.estado)}>{cuposData.gestion?.estado}</Badge>
+                  </div>
                   <strong>{cuposData.gestion?.nombre}</strong>
-                  <span className="page-description">Estado: {cuposData.gestion?.estado}</span>
+                  <span className="page-description">
+                    {gestionCerrada
+                      ? 'La gestion ya fue cerrada y sus cupos quedan como referencia historica.'
+                      : 'La gestion se encuentra disponible para registrar o ajustar cupos por carrera.'}
+                  </span>
                 </div>
               ) : (
-                <p className="feedback">Seleccione una gestión para continuar.</p>
+                <EmptyState
+                  title="Aun no se selecciono una gestion."
+                  description="Seleccione una gestion para consultar o definir los cupos por carrera."
+                />
               )}
             </Card>
           </div>
 
-          {cuposData && (
+          {cuposData ? (
             <Card className="card--padded stack-lg">
               <div className="stack-sm">
                 <h2>Cupos por carrera</h2>
                 <p className="page-description">
-                  Ingrese valores mayores a 0 para las carreras activas y luego guarde los cambios.
+                  Registre los cupos disponibles para cada carrera activa dentro de la gestion seleccionada.
                 </p>
               </div>
 
               {gestionCerrada && (
                 <div className="notice notice--warning">
-                  La gestión seleccionada está cerrada. Sus cupos quedan como dato histórico y ya no pueden modificarse.
+                  La gestion seleccionada esta cerrada. Sus cupos quedan como referencia historica y ya no pueden modificarse.
                 </div>
               )}
 
@@ -264,13 +299,18 @@ export default function CarrerasCuposPage() {
                 onSubmit={handleGuardarCupos}
               />
             </Card>
+          ) : (
+            <EmptyState
+              title="Seleccione una gestion para continuar."
+              description="Cuando elija una gestion podra consultar y definir los cupos por carrera."
+            />
           )}
 
           <Card className="card--padded stack-lg">
             <div className="stack-sm">
-              <h2>Carreras registradas</h2>
+              <h2>Catalogo de carreras</h2>
               <p className="page-description">
-                Puede editar el nombre o el código y cambiar su estado sin eliminarlas físicamente.
+                Mantenga actualizada la oferta academica sin perder el historial de configuraciones anteriores.
               </p>
             </div>
 

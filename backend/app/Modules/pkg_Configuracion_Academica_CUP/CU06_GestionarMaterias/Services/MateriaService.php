@@ -13,6 +13,7 @@ class MateriaService
     public function listarMaterias(): array
     {
         return Materia::query()
+            ->with(['gestionMaterias.gestion'])
             ->withCount('gestionMaterias')
             ->orderBy('nombre')
             ->get()
@@ -299,12 +300,27 @@ class MateriaService
 
     private function mapMateria(Materia $materia): array
     {
+        $gestiones = $materia->relationLoaded('gestionMaterias')
+            ? $materia->gestionMaterias
+                ->filter(fn (GestionMateria $item) => $item->gestion)
+                ->map(fn (GestionMateria $item) => [
+                    'id' => $item->gestion->id,
+                    'codigo' => $item->gestion->codigo,
+                    'nombre' => $item->gestion->nombre,
+                    'estado' => $item->gestion->estado,
+                ])
+                ->unique('id')
+                ->values()
+                ->all()
+            : [];
+
         return [
             'id' => $materia->id,
             'codigo' => $materia->codigo,
             'nombre' => $materia->nombre,
             'estado' => $materia->estado,
             'cantidad_gestiones' => $materia->gestion_materias_count ?? null,
+            'gestiones' => $gestiones,
             'creado_en' => optional($materia->creado_en)->toISOString(),
             'actualizado_en' => optional($materia->actualizado_en)->toISOString(),
         ];

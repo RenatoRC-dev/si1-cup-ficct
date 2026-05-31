@@ -32,6 +32,10 @@ export function createTurnoApi(payload) {
   return httpClient.post('/turnos', payload)
 }
 
+export function changeEstadoTurnoApi(id, estado) {
+  return httpClient.patch(`/turnos/${id}/estado`, { estado })
+}
+
 export function getBloquesHorariosApi() {
   return httpClient.get('/bloques-horarios')
 }

@@ -39,7 +39,9 @@ export default function GrupoForm({ grupo, gestiones, onSubmit, loading }) {
       <Card className="card--soft card--padded stack-lg">
         <div className="stack-sm">
           <h3>Datos del grupo</h3>
-          <p className="page-description">Si no manda capacidad, el backend usa la configurada en la gestion.</p>
+          <p className="page-description">
+            Si deja vacia la capacidad maxima, se usara el valor definido para la gestion seleccionada.
+          </p>
         </div>
         <div className="grid-two">
           <Select

@@ -3,6 +3,7 @@ import { useAuth } from '../../../../app/AppProviders'
 import Badge from '../../../../shared/components/Badge'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 import Modal from '../../../../shared/components/Modal'
 import PageHeader from '../../../../shared/components/PageHeader'
 import DocenteContratacionForm from '../components/DocenteContratacionForm'
@@ -183,7 +184,7 @@ export default function DocentesPage() {
             <Card className="card--padded stack-sm">
               <h2>Docentes inactivos</h2>
               <strong>{resumen.inactivos}</strong>
-              <p className="page-description">Se mantienen historicamente sin eliminacion fisica.</p>
+              <p className="page-description">Se conservan para referencia institucional y seguimiento academico.</p>
             </Card>
             <Card className="card--padded stack-sm">
               <h2>Con contrataciones</h2>
@@ -200,13 +201,20 @@ export default function DocentesPage() {
               </p>
             </div>
 
-            <DocentesTable
-              docentes={docentes}
-              onEdit={(row) => openDocenteModal('edit', row)}
-              onPerfil={(row) => openDocenteModal('perfil', row)}
-              onContratacion={(row) => openDocenteModal('contratacion', row)}
-              onToggleEstado={handleEstado}
-            />
+            {docentes.length ? (
+              <DocentesTable
+                docentes={docentes}
+                onEdit={(row) => openDocenteModal('edit', row)}
+                onPerfil={(row) => openDocenteModal('perfil', row)}
+                onContratacion={(row) => openDocenteModal('contratacion', row)}
+                onToggleEstado={handleEstado}
+              />
+            ) : (
+              <EmptyState
+                title="No existen docentes registrados."
+                description="Registre al primer docente para comenzar la planificacion academica del CUP."
+              />
+            )}
           </Card>
 
           <Card className="card--padded stack-lg">
@@ -215,34 +223,41 @@ export default function DocentesPage() {
               <p className="page-description">Estos catalogos se usan para el perfil academico y la contratacion.</p>
             </div>
 
-            <div className="grid-three">
-              <div className="stack-sm">
-                <strong>Especialidades</strong>
-                <div className="badge-list">
-                  {catalogos.especialidades.map((item) => (
-                    <Badge key={item.id} tone="info">{item.nombre}</Badge>
-                  ))}
+            {(catalogos.especialidades.length || catalogos.materias.length || catalogos.gestiones.length) ? (
+              <div className="grid-three">
+                <div className="stack-sm">
+                  <strong>Especialidades</strong>
+                  <div className="badge-list">
+                    {catalogos.especialidades.map((item) => (
+                      <Badge key={item.id} tone="info">{item.nombre}</Badge>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div className="stack-sm">
-                <strong>Materias activas</strong>
-                <div className="badge-list">
-                  {catalogos.materias.map((item) => (
-                    <Badge key={item.id} tone="info">{item.codigo}</Badge>
-                  ))}
+                <div className="stack-sm">
+                  <strong>Materias activas</strong>
+                  <div className="badge-list">
+                    {catalogos.materias.map((item) => (
+                      <Badge key={item.id} tone="info">{item.codigo}</Badge>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div className="stack-sm">
-                <strong>Gestiones disponibles</strong>
-                <div className="badge-list">
-                  {catalogos.gestiones.map((item) => (
-                    <Badge key={item.id} tone="info">{item.codigo}</Badge>
-                  ))}
+                <div className="stack-sm">
+                  <strong>Gestiones disponibles</strong>
+                  <div className="badge-list">
+                    {catalogos.gestiones.map((item) => (
+                      <Badge key={item.id} tone="info">{item.codigo}</Badge>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <EmptyState
+                title="No existen catalogos disponibles."
+                description="Registre materias, especialidades y gestiones para completar el perfil academico y la contratacion."
+              />
+            )}
           </Card>
         </>
       )}

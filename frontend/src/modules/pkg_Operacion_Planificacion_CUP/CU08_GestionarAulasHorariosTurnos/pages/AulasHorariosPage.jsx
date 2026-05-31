@@ -3,6 +3,7 @@ import { useAuth } from '../../../../app/AppProviders'
 import Badge from '../../../../shared/components/Badge'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 import Modal from '../../../../shared/components/Modal'
 import PageHeader from '../../../../shared/components/PageHeader'
 import AulaForm from '../components/AulaForm'
@@ -14,6 +15,7 @@ import TurnosTable from '../components/TurnosTable'
 import {
   changeEstadoAulaApi,
   changeEstadoBloqueHorarioApi,
+  changeEstadoTurnoApi,
   createAulaApi,
   createBloqueHorarioApi,
   createTurnoApi,
@@ -22,12 +24,7 @@ import {
   updateAulaApi,
   updateBloqueHorarioApi,
 } from '../services/aulasHorariosApi'
-
-const SECTIONS = [
-  { id: 'aulas', label: 'Aulas' },
-  { id: 'turnos', label: 'Turnos' },
-  { id: 'bloques', label: 'Bloques horarios' },
-]
+import { formatTurnoLabel } from '../../../../shared/utils/formatters'
 
 export default function AulasHorariosPage() {
   const { roles } = useAuth()
@@ -41,7 +38,6 @@ export default function AulasHorariosPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [activeSection, setActiveSection] = useState('aulas')
   const [modalMode, setModalMode] = useState('')
   const [selectedAula, setSelectedAula] = useState(null)
   const [selectedBloque, setSelectedBloque] = useState(null)
@@ -148,6 +144,16 @@ export default function AulasHorariosPage() {
     }
   }
 
+  async function handleEstadoTurno(row) {
+    try {
+      setError('')
+      await changeEstadoTurnoApi(row.id, row.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO')
+      await loadData()
+    } catch (statusError) {
+      setError(statusError.message)
+    }
+  }
+
   const resumen = useMemo(() => disponibilidad?.resumen || {
     aulas_activas: 0,
     turnos_activos: 0,
@@ -164,29 +170,26 @@ export default function AulasHorariosPage() {
       <PageHeader
         eyebrow="Operacion y planificacion CUP"
         title="Aulas, horarios y turnos"
-        description="Gestion de recursos fisicos y bloques base para la planificacion academica del CUP."
+        description="Administre aulas, turnos y bloques horarios para organizar la planificacion academica del CUP."
         actions={(
           <>
-            {activeSection === 'aulas' && (
-              <Button
-                onClick={() => {
-                  setSelectedAula(null)
-                  setModalMode('create-aula')
-                }}
-              >
-                Nueva aula
-              </Button>
-            )}
-            {activeSection === 'bloques' && (
-              <Button
-                onClick={() => {
-                  setSelectedBloque(null)
-                  setModalMode('create-bloque')
-                }}
-              >
-                Nuevo bloque
-              </Button>
-            )}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSelectedAula(null)
+                setModalMode('create-aula')
+              }}
+            >
+              Nueva aula
+            </Button>
+            <Button
+              onClick={() => {
+                setSelectedBloque(null)
+                setModalMode('create-bloque')
+              }}
+            >
+              Nuevo bloque
+            </Button>
           </>
         )}
       />
@@ -197,41 +200,47 @@ export default function AulasHorariosPage() {
         <p className="feedback">Cargando recursos operativos...</p>
       ) : (
         <>
-          <div className="grid-three">
-            <Card className="card--padded stack-sm">
-              <h2>Aulas activas</h2>
+          <div className="summary-grid">
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Aulas activas</span>
               <strong>{resumen.aulas_activas}</strong>
             </Card>
-            <Card className="card--padded stack-sm">
-              <h2>Turnos activos</h2>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Turnos activos</span>
               <strong>{resumen.turnos_activos}</strong>
             </Card>
-            <Card className="card--padded stack-sm">
-              <h2>Bloques activos</h2>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Bloques activos</span>
               <strong>{resumen.bloques_activos}</strong>
+            </Card>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Asignaciones activas</span>
+              <strong>{resumen.asignaciones_activas}</strong>
             </Card>
           </div>
 
           <Card className="card--padded stack-lg">
-            <div className="actions">
-              {SECTIONS.map((section) => (
-                <Button
-                  key={section.id}
-                  variant={activeSection === section.id ? 'primary' : 'secondary'}
-                  onClick={() => setActiveSection(section.id)}
-                >
-                  {section.label}
-                </Button>
-              ))}
+            <div className="stack-sm">
+              <h2>Uso de los bloques horarios</h2>
+              <p className="page-description">
+                Los bloques horarios representan franjas de tiempo reutilizables. El dia especifico se define al crear una asignacion academica.
+              </p>
             </div>
           </Card>
 
-          {activeSection === 'aulas' && (
-            <Card className="card--padded stack-lg">
-              <div className="stack-sm">
-                <h2>Aulas registradas</h2>
-                <p className="page-description">Puede editar la infraestructura y cambiar su estado sin eliminar registros.</p>
-              </div>
+          <Card className="card--padded stack-lg">
+            <div className="stack-sm">
+              <h2>Aulas</h2>
+              <p className="page-description">
+                Registre la infraestructura disponible para programar grupos y asignaciones academicas.
+              </p>
+            </div>
+            {(resources.aulas || []).length === 0 ? (
+              <EmptyState
+                title="No existen aulas registradas."
+                description="Registre aulas activas para continuar con la planificacion academica."
+              />
+            ) : (
               <AulasTable
                 aulas={resources.aulas || []}
                 onEdit={(row) => {
@@ -240,28 +249,59 @@ export default function AulasHorariosPage() {
                 }}
                 onToggleEstado={handleEstadoAula}
               />
-            </Card>
-          )}
+            )}
+          </Card>
 
-          {activeSection === 'turnos' && (
-            <div className="grid-two">
+          <div className="grid-two">
+            <Card className="card--padded stack-lg">
+              <div className="stack-sm">
+                <h2>Turnos</h2>
+                <p className="page-description">
+                  Use los tres turnos institucionales para ordenar los bloques y mantener horarios consistentes.
+                </p>
+              </div>
+              <TurnosTable turnos={resources.turnos || []} onToggleEstado={handleEstadoTurno} />
+            </Card>
+            <div className="stack-lg">
               <TurnoForm onSubmit={handleGuardarTurno} loading={saving} />
               <Card className="card--padded stack-lg">
                 <div className="stack-sm">
-                  <h2>Turnos registrados</h2>
-                  <p className="page-description">La base admite los turnos MANANA, TARDE y NOCHE.</p>
+                  <h2>Turnos disponibles</h2>
+                  <p className="page-description">
+                    Mantenga visibles solo los turnos que se usaran en la gestion actual.
+                  </p>
                 </div>
-                <TurnosTable turnos={resources.turnos || []} />
+                <div className="stack-sm">
+                  <div className="inline-summary">
+                    <span>Manana</span>
+                    <Badge tone="info">MANANA</Badge>
+                  </div>
+                  <div className="inline-summary">
+                    <span>Tarde</span>
+                    <Badge tone="info">TARDE</Badge>
+                  </div>
+                  <div className="inline-summary">
+                    <span>Noche</span>
+                    <Badge tone="info">NOCHE</Badge>
+                  </div>
+                </div>
               </Card>
             </div>
-          )}
+          </div>
 
-          {activeSection === 'bloques' && (
-            <Card className="card--padded stack-lg">
-              <div className="stack-sm">
-                <h2>Bloques horarios</h2>
-                <p className="page-description">Cada bloque debe pertenecer a un turno activo y respetar el orden horario.</p>
-              </div>
+          <Card className="card--padded stack-lg">
+            <div className="stack-sm">
+              <h2>Bloques horarios</h2>
+              <p className="page-description">
+                Cada bloque debe pertenecer a un turno activo y respetar un rango horario valido dentro del mismo turno.
+              </p>
+            </div>
+            {(resources.bloques_horarios || []).length === 0 ? (
+              <EmptyState
+                title="No existen bloques horarios registrados."
+                description="Registre primero turnos activos y luego las franjas horarias que se usaran en las asignaciones."
+              />
+            ) : (
               <BloquesHorarioTable
                 bloques={resources.bloques_horarios || []}
                 onEdit={(row) => {
@@ -270,13 +310,15 @@ export default function AulasHorariosPage() {
                 }}
                 onToggleEstado={handleEstadoBloque}
               />
-            </Card>
-          )}
+            )}
+          </Card>
 
           <Card className="card--padded stack-lg">
             <div className="stack-sm">
               <h2>Disponibilidad base</h2>
-              <p className="page-description">Resumen util para la futura asignacion academica.</p>
+              <p className="page-description">
+                Revise la oferta de turnos y bloques antes de asignar docentes, aulas y grupos.
+              </p>
             </div>
 
             <div className="grid-two">
@@ -298,7 +340,7 @@ export default function AulasHorariosPage() {
             <div className="grid-three">
               {Object.entries(disponibilidad?.bloques_por_turno || {}).map(([turno, bloques]) => (
                 <Card key={turno} className="card--soft card--padded stack-sm">
-                  <strong>{turno}</strong>
+                  <strong>{formatTurnoLabel(turno)}</strong>
                   {(bloques || []).map((bloque) => (
                     <span key={bloque.id}>{bloque.nombre}: {bloque.hora_inicio} - {bloque.hora_fin}</span>
                   ))}

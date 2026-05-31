@@ -55,15 +55,15 @@ export default function PreRegistroPostulantePage() {
           <p className="eyebrow eyebrow--light">Universidad Autonoma Gabriel Rene Moreno</p>
           <h1 className="auth-panel__title">Preinscripcion CUP FICCT</h1>
           <p className="auth-panel__subtitle">
-            Este formulario registra su interes inicial. No representa la habilitacion final al CUP.
+            Este formulario registra el interes inicial del postulante y deja la solicitud en estado pendiente.
           </p>
           <div className="auth-tags">
             <span className="auth-tag">Postulantes</span>
             <span className="auth-tag">Sin login</span>
-            <span className="auth-tag">Estado pendiente</span>
+            <span className="auth-tag">Revision posterior</span>
           </div>
           <p className="auth-panel__note">
-            Debe presentar sus documentos fisicos y completar el pago para consolidar su inscripcion.
+            La procedencia por ciudad o provincia se usa para organizar reportes academicos futuros.
           </p>
         </div>
 
@@ -71,22 +71,22 @@ export default function PreRegistroPostulantePage() {
           <div className="auth-card__header">
             <p className="eyebrow">Preinscripcion publica</p>
             <h2>Registro inicial del postulante</h2>
-            <p>El codigo oficial no se genera todavia.</p>
+            <p>El codigo de registro aun no se genera en esta etapa.</p>
           </div>
 
           {error && <p className="feedback feedback--error">{error}</p>}
 
-          {success && (
+          {success ? (
             <Card className="card--soft card--padded stack-sm">
               <strong>Preinscripcion registrada</strong>
               <p className="page-description">
-                Su preinscripcion fue registrada. El codigo oficial sera entregado despues de la validacion fisica de documentos y la confirmacion del pago.
+                Su solicitud fue registrada correctamente. La administracion validara documentos y pago antes de asignar el codigo oficial.
               </p>
               <p className="page-description">
                 Estado actual: {success.estado}. Codigo de registro: {success.codigo_registro ?? 'Aun no generado'}.
               </p>
             </Card>
-          )}
+          ) : null}
 
           {loading ? (
             <p className="feedback">Cargando catalogos de preinscripcion...</p>

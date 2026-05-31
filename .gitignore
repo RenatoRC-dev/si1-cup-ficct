@@ -1,6 +1,5 @@
 # Laravel / PHP
 backend/vendor/
-backend/.env
 backend/storage/logs/*.log
 backend/bootstrap/cache/*.php
 

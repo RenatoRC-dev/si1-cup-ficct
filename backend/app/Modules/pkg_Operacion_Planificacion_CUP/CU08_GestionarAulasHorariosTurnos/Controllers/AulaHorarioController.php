@@ -102,6 +102,25 @@ class AulaHorarioController extends Controller
         ));
     }
 
+    public function cambiarEstadoTurno(Request $request, int $id)
+    {
+        return $this->executeForAdmin($request, function () use ($request, $id) {
+            $payload = $request->validate([
+                'estado' => ['required', 'string'],
+            ]);
+
+            return ApiResponse::success(
+                $this->aulaHorarioService->cambiarEstadoTurno(
+                    $id,
+                    $payload['estado'],
+                    (int) $request->attributes->get('cup_usuario_id'),
+                    $request->ip()
+                ),
+                'Estado del turno actualizado correctamente.'
+            );
+        });
+    }
+
     public function bloques(Request $request)
     {
         return $this->executeForAdmin($request, fn () => ApiResponse::success(

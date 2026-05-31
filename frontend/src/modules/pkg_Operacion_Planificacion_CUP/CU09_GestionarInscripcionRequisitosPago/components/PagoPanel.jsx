@@ -55,7 +55,9 @@ export default function PagoPanel({
         <Card className="card--soft card--padded stack-lg">
           <div className="stack-sm">
             <h3>Registrar pago</h3>
-            <p className="page-description">El pago queda pendiente hasta que se confirme desde backend.</p>
+            <p className="page-description">
+              El pago queda pendiente hasta que la administracion revise los datos y confirme el registro.
+            </p>
           </div>
 
           <div className="grid-two">
@@ -72,7 +74,7 @@ export default function PagoPanel({
             <Input label="Monto" type="number" step="0.01" min="0.01" name="monto" value={form.monto} onChange={handleChange} />
             <Input label="Moneda" name="moneda" value={form.moneda} onChange={handleChange} />
             <Input
-              label="Codigo transaccion"
+              label="Codigo de transaccion"
               name="codigo_transaccion"
               value={form.codigo_transaccion}
               onChange={handleChange}
@@ -84,7 +86,7 @@ export default function PagoPanel({
               onChange={handleChange}
             />
             <Input
-              label="URL comprobante"
+              label="Comprobante"
               name="url_comprobante"
               value={form.url_comprobante}
               onChange={handleChange}
@@ -109,18 +111,20 @@ export default function PagoPanel({
       <Card className="card--padded stack-lg">
         <div className="stack-sm">
           <h3>Pagos registrados</h3>
-          <p className="page-description">Puede confirmar el ultimo pago pendiente si los datos ya fueron validados.</p>
+          <p className="page-description">
+            Revise el ultimo pago pendiente antes de habilitar al postulante.
+          </p>
         </div>
 
         {(postulante?.pagos || []).map((pago) => (
           <Card key={pago.id} className="card--soft card--padded stack-sm">
             <div className="actions">
-              <strong>{pago.codigo_transaccion}</strong>
-              <Badge tone={pago.estado === 'CONFIRMADO' ? 'success' : 'neutral'}>{pago.estado}</Badge>
+              <strong>{pago.codigo_transaccion || 'Sin codigo registrado'}</strong>
+              <Badge tone={pago.estado === 'CONFIRMADO' ? 'success' : 'warning'}>{pago.estado}</Badge>
             </div>
             <span>Monto: {pago.monto} {pago.moneda}</span>
             <span>Pasarela: {pago.pasarela?.nombre || '-'}</span>
-            {pago.estado === 'PENDIENTE' && (
+            {pago.estado === 'PENDIENTE' ? (
               <Button
                 variant="secondary"
                 size="sm"
@@ -132,17 +136,17 @@ export default function PagoPanel({
               >
                 Confirmar pago
               </Button>
-            )}
+            ) : null}
           </Card>
         ))}
 
-        {!postulante?.pagos?.length && <p className="feedback">Aun no hay pagos registrados.</p>}
+        {!postulante?.pagos?.length ? <p className="feedback">Aun no existen pagos registrados.</p> : null}
 
-        {pagoPendiente && (
+        {pagoPendiente ? (
           <p className="page-description">
-            Pago pendiente detectado: {pagoPendiente.codigo_transaccion}.
+            Pago pendiente detectado: {pagoPendiente.codigo_transaccion || 'Sin codigo registrado'}.
           </p>
-        )}
+        ) : null}
       </Card>
     </div>
   )

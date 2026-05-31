@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 
 export default function PostulantesGrupoPanel({ grupo, postulantes, onSubmit, loading }) {
   const [selectedIds, setSelectedIds] = useState([])
@@ -30,25 +31,40 @@ export default function PostulantesGrupoPanel({ grupo, postulantes, onSubmit, lo
       <Card className="card--soft card--padded stack-lg">
         <div className="stack-sm">
           <h3>Asignar postulantes</h3>
-          <p className="page-description">Solo aparecen postulantes habilitados de la misma gestion.</p>
+          <p className="page-description">
+            Solo aparecen postulantes habilitados de la misma gestion para mantener la organizacion academica.
+          </p>
         </div>
 
-        {postulantesGestion.map((item) => (
-          <label key={item.id} className="actions">
-            <input
-              type="checkbox"
-              checked={selectedIds.includes(item.id)}
-              onChange={() => toggleId(item.id)}
-            />
-            <span>{item.codigo_registro || 'Sin codigo'} - {item.nombre_completo}</span>
-            {item.ya_asignado && <span className="page-description">({item.grupo_actual || 'ya asignado'})</span>}
-          </label>
-        ))}
-
-        {!postulantesGestion.length && <p className="feedback">No hay postulantes habilitados disponibles para esta gestion.</p>}
+        {postulantesGestion.length ? (
+          <div className="checkbox-list">
+            {postulantesGestion.map((item) => (
+              <label key={item.id} className="checkbox-option">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(item.id)}
+                  onChange={() => toggleId(item.id)}
+                />
+                <div className="stack-xs">
+                  <strong>{item.codigo_registro || 'Sin codigo'} - {item.nombre_completo}</strong>
+                  <span className="page-description">
+                    {item.ya_asignado
+                      ? `Actualmente pertenece a ${item.grupo_actual || 'otro grupo activo'}.`
+                      : 'Disponible para este grupo.'}
+                  </span>
+                </div>
+              </label>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="No existen postulantes habilitados disponibles."
+            description="Primero registre gestiones, materias y postulantes habilitados."
+          />
+        )}
       </Card>
 
-      <Button type="submit" disabled={loading}>
+      <Button type="submit" disabled={loading || !postulantesGestion.length}>
         {loading ? 'Guardando...' : 'Guardar postulantes'}
       </Button>
     </form>

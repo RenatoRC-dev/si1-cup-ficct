@@ -50,7 +50,7 @@ export default function PreRegistroPostulanteForm({ catalogos, onSubmit, loading
         <div className="stack-sm">
           <h2>Formulario de preinscripcion</h2>
           <p className="page-description">
-            Este registro deja sus datos en estado pendiente. El codigo oficial se entrega despues de validar documentos y pago.
+            Este registro deja sus datos en estado pendiente. El codigo oficial se asigna despues de la revision documental y del pago.
           </p>
         </div>
 
@@ -72,7 +72,7 @@ export default function PreRegistroPostulanteForm({ catalogos, onSubmit, loading
             onChange={handleChange}
             options={(catalogos.ciudades || []).map((item) => ({
               value: item.id,
-              label: `${item.nombre} - ${item.clasificacion_localidad?.nombre || 'LOCALIDAD'}`,
+              label: `${item.nombre} - ${item.clasificacion_localidad?.nombre || 'Localidad'}`,
             }))}
           />
           <Input label="CI" name="ci" value={form.ci} onChange={handleChange} />

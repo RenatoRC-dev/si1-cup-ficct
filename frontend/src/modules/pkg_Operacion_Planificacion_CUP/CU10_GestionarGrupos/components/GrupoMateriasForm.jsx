@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 
 export default function GrupoMateriasForm({ grupo, materiasGestion, onSubmit, loading }) {
   const [selectedIds, setSelectedIds] = useState([])
@@ -30,24 +31,38 @@ export default function GrupoMateriasForm({ grupo, materiasGestion, onSubmit, lo
       <Card className="card--soft card--padded stack-lg">
         <div className="stack-sm">
           <h3>Materias del grupo</h3>
-          <p className="page-description">Solo se pueden usar materias activas de la misma gestion.</p>
+          <p className="page-description">
+            Seleccione las materias activas de la misma gestion para organizar el trabajo academico del grupo.
+          </p>
         </div>
 
-        {opciones.map((item) => (
-          <label key={item.id} className="actions">
-            <input
-              type="checkbox"
-              checked={selectedIds.includes(item.id)}
-              onChange={() => toggleId(item.id)}
-            />
-            <span>{item.materia?.codigo} - {item.materia?.nombre}</span>
-          </label>
-        ))}
-
-        {!opciones.length && <p className="feedback">No hay materias activas configuradas para esta gestion.</p>}
+        {opciones.length ? (
+          <div className="checkbox-list">
+            {opciones.map((item) => (
+              <label key={item.id} className="checkbox-option">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(item.id)}
+                  onChange={() => toggleId(item.id)}
+                />
+                <div className="stack-xs">
+                  <strong>{item.materia?.codigo} - {item.materia?.nombre}</strong>
+                  <span className="page-description">
+                    {item.gestion?.codigo ? `Gestion ${item.gestion.codigo}` : 'Materia disponible para el grupo'}
+                  </span>
+                </div>
+              </label>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="No existen materias disponibles para este grupo."
+            description="Primero registre gestiones y materias activas para continuar."
+          />
+        )}
       </Card>
 
-      <Button type="submit" disabled={loading}>
+      <Button type="submit" disabled={loading || !opciones.length}>
         {loading ? 'Guardando...' : 'Guardar materias'}
       </Button>
     </form>

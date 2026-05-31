@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../../../app/AppProviders'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 import Modal from '../../../../shared/components/Modal'
 import PageHeader from '../../../../shared/components/PageHeader'
+import Select from '../../../../shared/components/Select'
 import GrupoForm from '../components/GrupoForm'
 import GrupoMateriasForm from '../components/GrupoMateriasForm'
 import GruposTable from '../components/GruposTable'
@@ -34,9 +36,15 @@ export default function GruposPage() {
   const [error, setError] = useState('')
   const [modalMode, setModalMode] = useState('')
   const [selectedGrupo, setSelectedGrupo] = useState(null)
+  const [selectedGestionCalculoId, setSelectedGestionCalculoId] = useState('')
   const [calculo, setCalculo] = useState(null)
 
   const canManage = roleNames.includes('ADMINISTRADOR_ACADEMICO')
+  const resumen = useMemo(() => ({
+    activos: grupos.filter((item) => item.estado === 'ACTIVO').length,
+    conMaterias: grupos.filter((item) => item.cantidad_materias > 0).length,
+    conPostulantes: grupos.filter((item) => item.cupos_ocupados > 0).length,
+  }), [grupos])
 
   async function loadData() {
     try {
@@ -144,21 +152,20 @@ export default function GruposPage() {
     }
   }
 
-  async function handleCalcular(gestionId) {
+  async function handleCalcular() {
+    if (!selectedGestionCalculoId) {
+      setError('Seleccione una gestion para calcular grupos.')
+      return
+    }
+
     try {
       setError('')
-      const response = await calcularGruposApi({ gestion_id: Number(gestionId) })
+      const response = await calcularGruposApi({ gestion_id: Number(selectedGestionCalculoId) })
       setCalculo(response.data)
     } catch (calcError) {
       setError(calcError.message)
     }
   }
-
-  const resumen = useMemo(() => ({
-    activos: grupos.filter((item) => item.estado === 'ACTIVO').length,
-    conMaterias: grupos.filter((item) => item.cantidad_materias > 0).length,
-    conPostulantes: grupos.filter((item) => item.cupos_ocupados > 0).length,
-  }), [grupos])
 
   if (!canManage) {
     return <p className="feedback feedback--error">No tiene permisos para gestionar grupos CUP.</p>
@@ -169,7 +176,7 @@ export default function GruposPage() {
       <PageHeader
         eyebrow="Operacion y planificacion CUP"
         title="Grupos CUP"
-        description="Creacion de grupos, materias y asignacion de postulantes habilitados."
+        description="Organice grupos por gestion, relacione materias y distribuya postulantes habilitados."
         actions={<Button onClick={() => openModal('create')}>Nuevo grupo</Button>}
       />
 
@@ -179,52 +186,85 @@ export default function GruposPage() {
         <p className="feedback">Cargando grupos...</p>
       ) : (
         <>
-          <div className="grid-three">
-            <Card className="card--padded stack-sm">
-              <h2>Activos</h2>
+          <div className="summary-grid">
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Grupos activos</span>
               <strong>{resumen.activos}</strong>
             </Card>
-            <Card className="card--padded stack-sm">
-              <h2>Con materias</h2>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Grupos con materias</span>
               <strong>{resumen.conMaterias}</strong>
             </Card>
-            <Card className="card--padded stack-sm">
-              <h2>Con postulantes</h2>
+            <Card className="card--padded summary-card stack-sm">
+              <span className="summary-card__label">Grupos con postulantes</span>
               <strong>{resumen.conPostulantes}</strong>
             </Card>
           </div>
 
           <Card className="card--padded stack-lg">
             <div className="stack-sm">
-              <h2>Calcular grupos requeridos</h2>
-              <p className="page-description">El calculo usa la cantidad de postulantes habilitados y la capacidad de la gestion.</p>
-            </div>
-            <div className="actions">
-              {catalogos.gestiones.map((gestion) => (
-                <Button key={gestion.id} variant="secondary" onClick={() => handleCalcular(gestion.id)}>
-                  {gestion.codigo}
-                </Button>
-              ))}
-            </div>
-            {calculo && (
-              <p className="feedback">
-                {calculo.gestion.codigo}: {calculo.grupos_requeridos} grupos para {calculo.cantidad_postulantes} postulantes.
+              <h2>Calculo de grupos requeridos</h2>
+              <p className="page-description">
+                Este apoyo permite estimar cuantos grupos necesita una gestion segun los postulantes habilitados.
               </p>
+            </div>
+
+            {catalogos.gestiones.length ? (
+              <div className="grid-two">
+                <Select
+                  label="Gestion CUP"
+                  value={selectedGestionCalculoId}
+                  onChange={(event) => setSelectedGestionCalculoId(event.target.value)}
+                  options={catalogos.gestiones.map((gestion) => ({
+                    value: gestion.id,
+                    label: `${gestion.codigo} - ${gestion.nombre}`,
+                  }))}
+                />
+                <div className="stack-sm">
+                  <span className="field__label">Accion</span>
+                  <Button onClick={handleCalcular}>Calcular grupos</Button>
+                </div>
+              </div>
+            ) : (
+              <EmptyState
+                title="No existen gestiones disponibles."
+                description="Primero registre una gestion CUP para estimar la cantidad de grupos necesarios."
+              />
             )}
+
+            {calculo ? (
+              <div className="inline-summary">
+                <div className="stack-xs">
+                  <strong>{calculo.gestion.codigo}</strong>
+                  <span className="page-description">{calculo.cantidad_postulantes} postulantes habilitados</span>
+                </div>
+                <strong>{calculo.grupos_requeridos} grupos sugeridos</strong>
+              </div>
+            ) : null}
           </Card>
 
           <Card className="card--padded stack-lg">
             <div className="stack-sm">
               <h2>Grupos registrados</h2>
-              <p className="page-description">La capacidad y la pertenencia a gestion se vuelven a validar en backend.</p>
+              <p className="page-description">
+                Primero registre gestiones, materias y postulantes habilitados para completar la organizacion academica.
+              </p>
             </div>
-            <GruposTable
-              grupos={grupos}
-              onEdit={(row) => openModal('edit', row)}
-              onMaterias={(row) => openModal('materias', row)}
-              onPostulantes={(row) => openModal('postulantes', row)}
-              onToggleEstado={handleEstado}
-            />
+
+            {grupos.length ? (
+              <GruposTable
+                grupos={grupos}
+                onEdit={(row) => openModal('edit', row)}
+                onMaterias={(row) => openModal('materias', row)}
+                onPostulantes={(row) => openModal('postulantes', row)}
+                onToggleEstado={handleEstado}
+              />
+            ) : (
+              <EmptyState
+                title="No existen grupos registrados."
+                description="Primero registre gestiones, materias y postulantes habilitados."
+              />
+            )}
           </Card>
         </>
       )}

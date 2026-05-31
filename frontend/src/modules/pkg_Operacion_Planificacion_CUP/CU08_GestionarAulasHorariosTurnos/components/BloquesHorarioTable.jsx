@@ -1,17 +1,14 @@
 import Badge from '../../../../shared/components/Badge'
 import Button from '../../../../shared/components/Button'
 import Table from '../../../../shared/components/Table'
-
-function getEstadoTone(estado) {
-  return estado === 'ACTIVO' ? 'success' : 'neutral'
-}
+import { formatTurnoLabel, getEstadoTone } from '../../../../shared/utils/formatters'
 
 export default function BloquesHorarioTable({ bloques, onEdit, onToggleEstado }) {
   const columns = [
     {
       key: 'turno',
       label: 'Turno',
-      render: (row) => row.turno?.nombre || '-',
+      render: (row) => formatTurnoLabel(row.turno?.nombre),
     },
     { key: 'nombre', label: 'Nombre' },
     { key: 'hora_inicio', label: 'Hora inicio' },
@@ -21,7 +18,6 @@ export default function BloquesHorarioTable({ bloques, onEdit, onToggleEstado })
       label: 'Estado',
       render: (row) => <Badge tone={getEstadoTone(row.estado)}>{row.estado}</Badge>,
     },
-    { key: 'asignaciones_activas', label: 'Asignaciones activas' },
     {
       key: 'acciones',
       label: 'Acciones',

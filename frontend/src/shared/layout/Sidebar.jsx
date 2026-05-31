@@ -21,6 +21,7 @@ const PACKAGE_MENU = [
       { label: 'Gestiones CUP', short: 'GC', path: '/gestiones', roles: ['ADMINISTRADOR_ACADEMICO'] },
       { label: 'Carreras y cupos', short: 'CC', path: '/carreras-cupos', roles: ['ADMINISTRADOR_ACADEMICO'] },
       { label: 'Materias CUP', short: 'MC', path: '/materias', roles: ['ADMINISTRADOR_ACADEMICO'] },
+      { label: 'Localidades y clasificacion', short: 'LC', path: '/localidades', roles: ['ADMINISTRADOR_ACADEMICO'] },
     ],
   },
   {
@@ -39,6 +40,7 @@ const PACKAGE_MENU = [
     id: 'evaluacion',
     title: 'Gestion Evaluacion, Admision y Resultados',
     short: 'EVA',
+    pending: true,
     items: [
       { label: 'Evaluaciones y calificaciones', short: 'EC', pending: true },
       { label: 'Aprobacion academica', short: 'AP', pending: true },
@@ -51,6 +53,7 @@ const PACKAGE_MENU = [
     id: 'reportes',
     title: 'Gestion Reportes e Historial Academico',
     short: 'REP',
+    pending: true,
     items: [
       { label: 'Reportes', short: 'RE', pending: true },
       { label: 'Reportes por voz', short: 'RV', pending: true },
@@ -182,7 +185,11 @@ export default function Sidebar({
                 title={group.title}
               >
                 <span className="sidebar__package-text">{collapsed ? group.short : group.title}</span>
-                {!collapsed ? <span className="sidebar__package-mark">{expanded[group.id] ? '-' : '+'}</span> : null}
+                {!collapsed ? (
+                  <span className="sidebar__package-meta">
+                    <span className="sidebar__package-mark">{expanded[group.id] ? '-' : '+'}</span>
+                  </span>
+                ) : null}
               </button>
 
               {!collapsed && expanded[group.id] && (

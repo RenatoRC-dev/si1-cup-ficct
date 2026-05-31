@@ -3,6 +3,7 @@ import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
 import Input from '../../../../shared/components/Input'
 import Select from '../../../../shared/components/Select'
+import { formatDiaSemanaLabel, formatTurnoLabel } from '../../../../shared/utils/formatters'
 
 function buildInitialState(asignacion) {
   return {
@@ -62,7 +63,9 @@ export default function AsignacionForm({ asignacion, catalogos, onSubmit, loadin
       <Card className="card--soft card--padded stack-lg">
         <div className="stack-sm">
           <h3>Asignacion academica</h3>
-          <p className="page-description">El backend valida contratacion, compatibilidad, cupo docente y cruces de horario.</p>
+          <p className="page-description">
+            Antes de guardar se revisa compatibilidad de materia, contratacion del docente y disponibilidad horaria.
+          </p>
         </div>
 
         <div className="grid-two">
@@ -113,23 +116,18 @@ export default function AsignacionForm({ asignacion, catalogos, onSubmit, loadin
             onChange={handleChange}
             options={(catalogos.bloques_horarios || []).map((item) => ({
               value: item.id,
-              label: `${item.turno?.nombre || 'Turno'} - ${item.nombre} ${item.hora_inicio}-${item.hora_fin}`,
+              label: `${formatTurnoLabel(item.turno?.nombre)} - ${item.nombre} ${item.hora_inicio}-${item.hora_fin}`,
             }))}
           />
           <Select
-            label="Dia de semana"
+            label="Dia de la semana"
             name="dia_semana"
             value={form.dia_semana}
             onChange={handleChange}
-            options={[
-              { value: 1, label: 'Lunes' },
-              { value: 2, label: 'Martes' },
-              { value: 3, label: 'Miercoles' },
-              { value: 4, label: 'Jueves' },
-              { value: 5, label: 'Viernes' },
-              { value: 6, label: 'Sabado' },
-              { value: 7, label: 'Domingo' },
-            ]}
+            options={[1, 2, 3, 4, 5, 6, 7].map((dia) => ({
+              value: dia,
+              label: formatDiaSemanaLabel(dia),
+            }))}
           />
           <Input label="Fecha inicio" type="date" name="fecha_inicio" value={form.fecha_inicio} onChange={handleChange} />
           <Input label="Fecha fin" type="date" name="fecha_fin" value={form.fecha_fin} onChange={handleChange} />

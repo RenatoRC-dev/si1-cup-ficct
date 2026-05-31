@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../../../app/AppProviders'
 import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
+import EmptyState from '../../../../shared/components/EmptyState'
 import Modal from '../../../../shared/components/Modal'
 import PageHeader from '../../../../shared/components/PageHeader'
 import AsignacionForm from '../components/AsignacionForm'
@@ -39,6 +40,11 @@ export default function AsignacionesPage() {
 
   const canManage = roleNames.includes('ADMINISTRADOR_ACADEMICO')
   const canViewOwn = roleNames.includes('DOCENTE')
+  const resumen = useMemo(() => ({
+    activas: asignaciones.filter((item) => item.estado === 'ACTIVO').length,
+    docentes: new Set(asignaciones.map((item) => item.docente?.id).filter(Boolean)).size,
+    grupos: new Set(asignaciones.map((item) => item.grupo?.id).filter(Boolean)).size,
+  }), [asignaciones])
 
   async function loadAdminData() {
     const [asignacionesResponse, catalogosResponse] = await Promise.all([
@@ -176,29 +182,61 @@ export default function AsignacionesPage() {
     )
   }
 
+  const catalogosDisponibles = (
+    catalogos.grupos.length
+    && catalogos.docentes_gestion.length
+    && catalogos.aulas.length
+    && catalogos.bloques_horarios.length
+  )
+
   return (
     <section className="stack-lg">
       <PageHeader
         eyebrow="Operacion y planificacion CUP"
         title="Asignaciones academicas"
-        description="Asignacion de docentes, aulas y bloques a los grupos CUP."
+        description="Relacione grupo, materia, docente, aula y bloque horario para organizar el desarrollo del CUP."
         actions={<Button onClick={() => openModal('create')}>Nueva asignacion</Button>}
       />
 
       {error && <p className="feedback feedback--error">{error}</p>}
 
+      <div className="summary-grid">
+        <Card className="card--padded summary-card stack-sm">
+          <span className="summary-card__label">Asignaciones activas</span>
+          <strong>{resumen.activas}</strong>
+        </Card>
+        <Card className="card--padded summary-card stack-sm">
+          <span className="summary-card__label">Docentes con horario</span>
+          <strong>{resumen.docentes}</strong>
+        </Card>
+        <Card className="card--padded summary-card stack-sm">
+          <span className="summary-card__label">Grupos atendidos</span>
+          <strong>{resumen.grupos}</strong>
+        </Card>
+      </div>
+
       <Card className="card--padded stack-lg">
         <div className="stack-sm">
           <h2>Asignaciones registradas</h2>
-          <p className="page-description">Los cruces de aula y docente se validan antes de llegar al trigger de base de datos.</p>
+          <p className="page-description">
+            Primero registre docentes contratados, aulas y bloques horarios activos.
+          </p>
         </div>
-        <AsignacionesTable
-          asignaciones={asignaciones}
-          onEdit={(row) => openModal('edit', row)}
-          onToggleEstado={handleEstado}
-          onVerHorarioDocente={handleVerHorarioDocente}
-          onVerGrupo={handleVerGrupo}
-        />
+
+        {asignaciones.length ? (
+          <AsignacionesTable
+            asignaciones={asignaciones}
+            onEdit={(row) => openModal('edit', row)}
+            onToggleEstado={handleEstado}
+            onVerHorarioDocente={handleVerHorarioDocente}
+            onVerGrupo={handleVerGrupo}
+          />
+        ) : (
+          <EmptyState
+            title="No existen asignaciones academicas registradas."
+            description="Primero registre docentes contratados, aulas y bloques horarios activos."
+          />
+        )}
       </Card>
 
       <Modal
@@ -210,12 +248,19 @@ export default function AsignacionesPage() {
         }}
         size="lg"
       >
-        <AsignacionForm
-          asignacion={selectedAsignacion}
-          catalogos={catalogos}
-          onSubmit={handleSaveAsignacion}
-          loading={saving}
-        />
+        {catalogosDisponibles ? (
+          <AsignacionForm
+            asignacion={selectedAsignacion}
+            catalogos={catalogos}
+            onSubmit={handleSaveAsignacion}
+            loading={saving}
+          />
+        ) : (
+          <EmptyState
+            title="Aun faltan catalogos para programar asignaciones."
+            description="Primero registre docentes contratados, aulas y bloques horarios activos."
+          />
+        )}
       </Modal>
 
       <Modal
@@ -242,15 +287,26 @@ export default function AsignacionesPage() {
         <Card className="card--soft card--padded stack-lg">
           <div className="stack-sm">
             <h3>{detalleGrupo?.grupo?.codigo} - {detalleGrupo?.grupo?.nombre}</h3>
-            <p className="page-description">Resumen de asignaciones activas e historicas del grupo.</p>
+            <p className="page-description">Resumen de las asignaciones registradas para este grupo.</p>
           </div>
-          <AsignacionesTable
-            asignaciones={detalleGrupo?.asignaciones || []}
-            onEdit={() => {}}
-            onToggleEstado={() => {}}
-            onVerHorarioDocente={handleVerHorarioDocente}
-            onVerGrupo={() => {}}
-          />
+
+          {(detalleGrupo?.asignaciones || []).length ? (
+            <AsignacionesTable
+              asignaciones={detalleGrupo?.asignaciones || []}
+              onEdit={() => {}}
+              onToggleEstado={() => {}}
+              onVerHorarioDocente={handleVerHorarioDocente}
+              onVerGrupo={() => {}}
+              allowEdit={false}
+              allowEstado={false}
+              allowGrupo={false}
+            />
+          ) : (
+            <EmptyState
+              title="No existen asignaciones para este grupo."
+              description="Registre docente, aula y bloque horario para completar la planificacion."
+            />
+          )}
         </Card>
       </Modal>
     </section>

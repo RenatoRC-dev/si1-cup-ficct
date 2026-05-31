@@ -4,6 +4,7 @@ import DashboardLayout from '../shared/layout/DashboardLayout'
 import CarrerasCuposPage from '../modules/pkg_Configuracion_Academica_CUP/CU05_GestionarCarrerasCupos/pages/CarrerasCuposPage'
 import GestionesPage from '../modules/pkg_Configuracion_Academica_CUP/CU04_GestionarGestiones/pages/GestionesPage'
 import MateriasPage from '../modules/pkg_Configuracion_Academica_CUP/CU06_GestionarMaterias/pages/MateriasPage'
+import LocalidadesPage from '../modules/pkg_Configuracion_Academica_CUP/CatalogosLocalidades/pages/LocalidadesPage'
 import AulasHorariosPage from '../modules/pkg_Operacion_Planificacion_CUP/CU08_GestionarAulasHorariosTurnos/pages/AulasHorariosPage'
 import DocentesPage from '../modules/pkg_Operacion_Planificacion_CUP/CU07_GestionarDocentes/pages/DocentesPage'
 import GruposPage from '../modules/pkg_Operacion_Planificacion_CUP/CU10_GestionarGrupos/pages/GruposPage'
@@ -42,8 +43,8 @@ function DashboardHome() {
             {persona?.nombres || 'Usuario'} {persona?.apellido_paterno || ''}
           </h2>
           <p>
-            Este panel permite probar el acceso interno, la configuracion academica del CUP,
-            la administracion de usuarios y la consulta de bitacora.
+            Este panel concentra la gestion academica del CUP, los catalogos institucionales
+            y el seguimiento operativo del proceso de admision.
           </p>
           {usuario?.debe_cambiar_password && (
             <div className="notice notice--warning">
@@ -131,6 +132,10 @@ export default function AppRouter() {
     '/materias': {
       title: 'Materias CUP',
       component: <MateriasPage />,
+    },
+    '/localidades': {
+      title: 'Localidades y clasificacion',
+      component: <LocalidadesPage />,
     },
     '/docentes': {
       title: 'Docentes',

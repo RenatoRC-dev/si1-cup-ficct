@@ -152,6 +152,36 @@ class AulaHorarioService
         return $this->mapTurno($turno);
     }
 
+    public function cambiarEstadoTurno(int $id, string $estado, int $actorId, ?string $ipOrigen = null): array
+    {
+        if (! in_array($estado, ['ACTIVO', 'INACTIVO'], true)) {
+            throw new RuntimeException('Estado de turno no valido.', 422);
+        }
+
+        $turno = $this->buscarTurno($id);
+        $this->validarCambioEstadoTurno($turno, $estado);
+        $antes = $this->mapTurno($turno);
+
+        $turno->update(['estado' => $estado]);
+        $turno->refresh()->loadCount('bloquesHorario');
+
+        $despues = $this->mapTurno($turno);
+        $despues['accion_logica'] = 'CAMBIAR_ESTADO';
+
+        $this->registrarBitacora(
+            $actorId,
+            'ACTUALIZAR',
+            'TURNO',
+            $turno->id,
+            'Estado del turno actualizado a '.$estado.'.',
+            $antes,
+            $despues,
+            $ipOrigen
+        );
+
+        return $this->mapTurno($turno);
+    }
+
     public function listarBloques(): array
     {
         return BloqueHorario::query()
@@ -417,6 +447,19 @@ class AulaHorarioService
         return $aula;
     }
 
+    private function buscarTurno(int $id): Turno
+    {
+        $turno = Turno::query()
+            ->withCount('bloquesHorario')
+            ->find($id);
+
+        if (! $turno) {
+            throw new RuntimeException('Turno no encontrado.', 404);
+        }
+
+        return $turno;
+    }
+
     private function buscarBloque(int $id): BloqueHorario
     {
         $bloque = BloqueHorario::query()
@@ -444,6 +487,20 @@ class AulaHorarioService
             ->where('estado', 'ACTIVO')
             ->exists()) {
             throw new RuntimeException('No se puede inactivar el aula porque tiene asignaciones academicas activas.', 422);
+        }
+    }
+
+    private function validarCambioEstadoTurno(Turno $turno, string $estado): void
+    {
+        if ($estado !== 'INACTIVO') {
+            return;
+        }
+
+        if (BloqueHorario::query()
+            ->where('turno_id', $turno->id)
+            ->where('estado', 'ACTIVO')
+            ->exists()) {
+            throw new RuntimeException('No se puede inactivar el turno porque todavia tiene bloques horarios activos.', 422);
         }
     }
 
