@@ -12,8 +12,17 @@ use App\Modules\pkg_Configuracion_Academica_CUP\CatalogosLocalidades\Controllers
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU07_GestionarDocentes\Controllers\DocenteController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU08_GestionarAulasHorariosTurnos\Controllers\AulaHorarioController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU09_GestionarInscripcionRequisitosPago\Controllers\PostulanteController;
+use App\Modules\pkg_Operacion_Planificacion_CUP\CU09_GestionarInscripcionRequisitosPago\Controllers\PaypalPagoController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU10_GestionarGrupos\Controllers\GrupoController;
 use App\Modules\pkg_Operacion_Planificacion_CUP\CU11_AsignarDocentesHorarios\Controllers\AsignacionAcademicaController;
+use App\Modules\pkg_Evaluacion_Admision_Resultados_CUP\CU13_RegistrarEvaluacionesCalificaciones\Controllers\EvaluacionController;
+use App\Modules\pkg_Evaluacion_Admision_Resultados_CUP\CU14_CalcularAprobacionCUP\Controllers\AprobacionController;
+use App\Modules\pkg_Evaluacion_Admision_Resultados_CUP\CU15_GestionarAdmisionCupos\Controllers\AdmisionController;
+use App\Modules\pkg_Evaluacion_Admision_Resultados_CUP\CU16_PublicarResultados\Controllers\PublicacionController;
+use App\Modules\pkg_Evaluacion_Admision_Resultados_CUP\CU17_ConsultarEstadoAdmision\Controllers\ConsultaEstadoController;
+use App\Modules\pkg_Reportes_Historial_CUP\CU18_GenerarReportes\Controllers\ReporteController;
+use App\Modules\pkg_Reportes_Historial_CUP\CU19_ConsultarReportesVoz\Controllers\ReporteVozController;
+use App\Modules\pkg_Reportes_Historial_CUP\CU20_ConsultarHistorialGestiones\Controllers\HistorialGestionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', [SystemStatusController::class, 'health']);
@@ -23,6 +32,7 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/recuperar-password', [AuthController::class, 'recuperarPassword']);
 Route::get('/postulantes/pre-registro/catalogos', [PostulanteController::class, 'catalogosPublicos']);
 Route::post('/postulantes/pre-registro', [PostulanteController::class, 'preRegistro']);
+Route::post('/consulta-estado-admision', [ConsultaEstadoController::class, 'consultar']);
 
 Route::middleware('cup.auth')->group(function () {
     Route::post('/auth/logout', [LogoutController::class, 'logout']);
@@ -104,6 +114,8 @@ Route::middleware('cup.auth')->group(function () {
     Route::post('/postulantes/{id}/pago', [PostulanteController::class, 'registrarPago']);
     Route::patch('/postulantes/{id}/pago/confirmar', [PostulanteController::class, 'confirmarPago']);
     Route::post('/postulantes/{id}/habilitar', [PostulanteController::class, 'habilitarPostulante']);
+    Route::post('/pagos/paypal/crear-orden', [PaypalPagoController::class, 'crearOrden']);
+    Route::post('/pagos/paypal/capturar-orden', [PaypalPagoController::class, 'capturarOrden']);
 
     Route::get('/grupos', [GrupoController::class, 'index']);
     Route::post('/grupos', [GrupoController::class, 'store']);
@@ -125,4 +137,39 @@ Route::middleware('cup.auth')->group(function () {
     Route::get('/grupos/{id}/asignaciones', [AsignacionAcademicaController::class, 'consultarAsignacionGrupo']);
     Route::get('/docentes/{id}/horario', [AsignacionAcademicaController::class, 'consultarHorarioDocente']);
     Route::get('/mi-horario-docente', [AsignacionAcademicaController::class, 'consultarHorarioPropioDocente']);
+
+    Route::get('/evaluaciones', [EvaluacionController::class, 'index']);
+    Route::get('/evaluaciones/catalogos', [EvaluacionController::class, 'listarCatalogos']);
+    Route::post('/evaluaciones', [EvaluacionController::class, 'store']);
+    Route::get('/evaluaciones/{id}', [EvaluacionController::class, 'show']);
+    Route::put('/evaluaciones/{id}', [EvaluacionController::class, 'update']);
+    Route::patch('/evaluaciones/{id}/estado', [EvaluacionController::class, 'cambiarEstado']);
+    Route::get('/calificaciones', [EvaluacionController::class, 'consultarNotas']);
+    Route::post('/calificaciones/lote', [EvaluacionController::class, 'guardarCalificaciones']);
+
+    Route::get('/aprobacion', [AprobacionController::class, 'index']);
+    Route::get('/aprobacion/gestiones/{gestionId}', [AprobacionController::class, 'show']);
+    Route::post('/aprobacion/calcular', [AprobacionController::class, 'calcular']);
+    Route::get('/aprobacion/gestiones/{gestionId}/resultados', [AprobacionController::class, 'show']);
+
+    Route::get('/admision', [AdmisionController::class, 'index']);
+    Route::get('/admision/gestiones/{gestionId}', [AdmisionController::class, 'show']);
+    Route::post('/admision/asignar', [AdmisionController::class, 'asignar']);
+    Route::get('/admision/gestiones/{gestionId}/resultados', [AdmisionController::class, 'resultados']);
+
+    Route::get('/publicacion', [PublicacionController::class, 'index']);
+    Route::get('/publicacion/gestiones/{gestionId}', [PublicacionController::class, 'show']);
+    Route::post('/publicacion/publicar', [PublicacionController::class, 'publicar']);
+
+    Route::get('/reportes/dashboard', [ReporteController::class, 'dashboard']);
+    Route::get('/reportes/catalogos', [ReporteController::class, 'catalogos']);
+    Route::get('/reportes/academico', [ReporteController::class, 'academico']);
+    Route::get('/reportes/administrativo', [ReporteController::class, 'administrativo']);
+    Route::post('/reportes/dinamico', [ReporteController::class, 'dinamico']);
+    Route::post('/reportes/exportar', [ReporteController::class, 'exportar']);
+    Route::post('/reportes/voz', [ReporteVozController::class, 'consultar']);
+
+    Route::get('/historial/gestiones', [HistorialGestionController::class, 'index']);
+    Route::get('/historial/gestiones/{gestionId}', [HistorialGestionController::class, 'show']);
+    Route::post('/historial/comparar', [HistorialGestionController::class, 'comparar']);
 });

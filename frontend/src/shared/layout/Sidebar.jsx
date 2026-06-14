@@ -40,24 +40,22 @@ const PACKAGE_MENU = [
     id: 'evaluacion',
     title: 'Gestion Evaluacion, Admision y Resultados',
     short: 'EVA',
-    pending: true,
     items: [
-      { label: 'Evaluaciones y calificaciones', short: 'EC', pending: true },
-      { label: 'Aprobacion academica', short: 'AP', pending: true },
-      { label: 'Admision por cupos', short: 'AC', pending: true },
-      { label: 'Publicacion de resultados', short: 'PR', pending: true },
-      { label: 'Consulta de postulante', short: 'CP', pending: true },
+      { label: 'Evaluaciones y notas', short: 'EN', path: '/evaluaciones-notas', roles: ['ADMINISTRADOR_ACADEMICO', 'DOCENTE'] },
+      { label: 'Aprobacion CUP', short: 'AC', path: '/aprobacion-cup', roles: ['ADMINISTRADOR_ACADEMICO'] },
+      { label: 'Admision por cupos', short: 'AD', path: '/admision-cupos', roles: ['ADMINISTRADOR_ACADEMICO', 'AUTORIDAD_ACADEMICA'] },
+      { label: 'Publicacion de resultados', short: 'PR', path: '/publicacion-resultados', roles: ['ADMINISTRADOR_ACADEMICO', 'AUTORIDAD_ACADEMICA'] },
+      { label: 'Consulta de postulante', short: 'CP', path: '/consulta-estado', roles: ['ADMINISTRADOR_ACADEMICO', 'AUTORIDAD_ACADEMICA'] },
     ],
   },
   {
     id: 'reportes',
     title: 'Gestion Reportes e Historial Academico',
     short: 'REP',
-    pending: true,
     items: [
-      { label: 'Reportes', short: 'RE', pending: true },
-      { label: 'Reportes por voz', short: 'RV', pending: true },
-      { label: 'Historial CUP', short: 'HC', pending: true },
+      { label: 'Reportes', short: 'RE', path: '/reportes', roles: ['ADMINISTRADOR_ACADEMICO', 'AUTORIDAD_ACADEMICA'] },
+      { label: 'Reportes por voz', short: 'RV', path: '/reportes-voz', roles: ['ADMINISTRADOR_ACADEMICO', 'AUTORIDAD_ACADEMICA'] },
+      { label: 'Historial CUP', short: 'HC', path: '/historial-cup', roles: ['ADMINISTRADOR_ACADEMICO', 'AUTORIDAD_ACADEMICA'] },
     ],
   },
 ]
@@ -209,7 +207,7 @@ export default function Sidebar({
                 </div>
               )}
 
-              {collapsed && ['seguridad', 'configuracion', 'operacion'].includes(group.id) && (
+              {collapsed && ['seguridad', 'configuracion', 'operacion', 'evaluacion', 'reportes'].includes(group.id) && (
                 <div className="sidebar__items sidebar__items--collapsed">
                   {group.items
                     .filter((item) => !item.pending)

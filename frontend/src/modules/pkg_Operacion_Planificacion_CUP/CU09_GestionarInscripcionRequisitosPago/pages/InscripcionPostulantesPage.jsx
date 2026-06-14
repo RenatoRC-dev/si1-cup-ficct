@@ -161,6 +161,20 @@ export default function InscripcionPostulantesPage() {
     }
   }
 
+  async function handlePaypalConfirmado() {
+    try {
+      setSaving(true)
+      setError('')
+      const response = await getPostulanteDetalleApi(selectedPostulante.id)
+      setSelectedPostulante(response.data)
+      await loadData()
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   async function handleHabilitar(postulante) {
     try {
       setError('')
@@ -383,6 +397,7 @@ export default function InscripcionPostulantesPage() {
           pasarelas={catalogos.pasarelas}
           onRegistrar={handleSavePago}
           onConfirmar={handleConfirmPago}
+          onPaypalSuccess={handlePaypalConfirmado}
           loading={saving}
         />
       </Modal>

@@ -45,15 +45,17 @@ async function request(path, options = {}) {
     headers = {},
     auth = true,
     query,
+    responseType = 'json',
   } = options
 
   const session = readStoredSession()
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
   const requestHeaders = {
     Accept: 'application/json',
     ...headers,
   }
 
-  if (body !== undefined) {
+  if (body !== undefined && !isFormData) {
     requestHeaders['Content-Type'] = 'application/json'
   }
 
@@ -64,8 +66,29 @@ async function request(path, options = {}) {
   const response = await fetch(`${API_BASE_URL}${path}${buildQuery(query)}`, {
     method,
     headers: requestHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
   })
+
+  if (responseType === 'blob') {
+    if (response.status === 401) {
+      clearStoredSession()
+      window.dispatchEvent(new Event('cup:session-expired'))
+    }
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null)
+      const error = new Error(payload?.message || 'No se pudo completar la solicitud.')
+      error.status = response.status
+      error.errors = payload?.errors || null
+      throw error
+    }
+
+    return {
+      blob: await response.blob(),
+      headers: response.headers,
+      status: response.status,
+    }
+  }
 
   const payload = await response.json().catch(() => null)
 
@@ -89,4 +112,5 @@ export const httpClient = {
   post: (path, body, options = {}) => request(path, { ...options, method: 'POST', body }),
   put: (path, body, options = {}) => request(path, { ...options, method: 'PUT', body }),
   patch: (path, body, options = {}) => request(path, { ...options, method: 'PATCH', body }),
+  download: (path, body, options = {}) => request(path, { ...options, method: 'POST', body, responseType: 'blob' }),
 }

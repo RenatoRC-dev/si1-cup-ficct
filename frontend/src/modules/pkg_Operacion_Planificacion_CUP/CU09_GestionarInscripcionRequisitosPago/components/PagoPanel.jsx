@@ -4,6 +4,7 @@ import Button from '../../../../shared/components/Button'
 import Card from '../../../../shared/components/Card'
 import Input from '../../../../shared/components/Input'
 import Select from '../../../../shared/components/Select'
+import PaypalCheckoutButton from './PaypalCheckoutButton'
 
 function buildInitialState() {
   return {
@@ -22,6 +23,7 @@ export default function PagoPanel({
   pasarelas,
   onRegistrar,
   onConfirmar,
+  onPaypalSuccess,
   loading,
 }) {
   const [form, setForm] = useState(buildInitialState)
@@ -33,6 +35,14 @@ export default function PagoPanel({
   const pagoPendiente = useMemo(
     () => (postulante?.pagos || []).find((item) => item.estado === 'PENDIENTE') || null,
     [postulante],
+  )
+  const paypalDisponible = useMemo(
+    () => (pasarelas || []).some((item) => {
+      const proveedor = item.proveedor?.toUpperCase()
+      const nombre = item.nombre?.toUpperCase()
+      return proveedor === 'PAYPAL' || nombre?.includes('PAYPAL')
+    }),
+    [pasarelas],
   )
 
   function handleChange(event) {
@@ -142,10 +152,18 @@ export default function PagoPanel({
 
         {!postulante?.pagos?.length ? <p className="feedback">Aun no existen pagos registrados.</p> : null}
 
-        {pagoPendiente ? (
-          <p className="page-description">
-            Pago pendiente detectado: {pagoPendiente.codigo_transaccion || 'Sin codigo registrado'}.
-          </p>
+        {pagoPendiente && paypalDisponible ? (
+          <div className="stack-sm">
+            <p className="page-description">
+              Pago pendiente detectado: {pagoPendiente.codigo_transaccion || 'Sin codigo registrado'}.
+            </p>
+            <PaypalCheckoutButton
+              pago={pagoPendiente}
+              postulante={postulante}
+              disabled={loading}
+              onSuccess={onPaypalSuccess}
+            />
+          </div>
         ) : null}
       </Card>
     </div>

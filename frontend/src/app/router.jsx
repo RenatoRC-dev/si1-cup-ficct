@@ -11,6 +11,14 @@ import GruposPage from '../modules/pkg_Operacion_Planificacion_CUP/CU10_Gestiona
 import AsignacionesPage from '../modules/pkg_Operacion_Planificacion_CUP/CU11_AsignarDocentesHorarios/pages/AsignacionesPage'
 import InscripcionPostulantesPage from '../modules/pkg_Operacion_Planificacion_CUP/CU09_GestionarInscripcionRequisitosPago/pages/InscripcionPostulantesPage'
 import PreRegistroPostulantePage from '../modules/pkg_Operacion_Planificacion_CUP/CU09_GestionarInscripcionRequisitosPago/pages/PreRegistroPostulantePage'
+import EvaluacionesNotasPage from '../modules/pkg_Evaluacion_Admision_Resultados_CUP/CU13_RegistrarEvaluacionesCalificaciones/pages/EvaluacionesNotasPage'
+import AprobacionPage from '../modules/pkg_Evaluacion_Admision_Resultados_CUP/CU14_CalcularAprobacionCUP/pages/AprobacionPage'
+import AdmisionPage from '../modules/pkg_Evaluacion_Admision_Resultados_CUP/CU15_GestionarAdmisionCupos/pages/AdmisionPage'
+import PublicacionResultadosPage from '../modules/pkg_Evaluacion_Admision_Resultados_CUP/CU16_PublicarResultados/pages/PublicacionResultadosPage'
+import ConsultaEstadoPage from '../modules/pkg_Evaluacion_Admision_Resultados_CUP/CU17_ConsultarEstadoAdmision/pages/ConsultaEstadoPage'
+import ReportesPage from '../modules/pkg_Reportes_Historial_CUP/CU18_GenerarReportes/pages/ReportesPage'
+import ReportesVozPage from '../modules/pkg_Reportes_Historial_CUP/CU19_ConsultarReportesVoz/pages/ReportesVozPage'
+import HistorialGestionesPage from '../modules/pkg_Reportes_Historial_CUP/CU20_ConsultarHistorialGestiones/pages/HistorialGestionesPage'
 import LoginPage from '../modules/pkg_Seguridad_Control_Institucional/CU01_IniciarSesion/pages/LoginPage'
 import ProfilePage from '../modules/pkg_Seguridad_Control_Institucional/CU01_IniciarSesion/pages/ProfilePage'
 import UsuariosRolesPage from '../modules/pkg_Seguridad_Control_Institucional/CU03_GestionarUsuariosRoles/pages/UsuariosRolesPage'
@@ -88,6 +96,10 @@ export default function AppRouter() {
     return <PreRegistroPostulantePage />
   }
 
+  if (currentPath === '/consulta-estado') {
+    return <ConsultaEstadoPage />
+  }
+
   if (currentPath === '/login') {
     if (isAuthenticated) {
       return <RouteRedirect to="/dashboard" />
@@ -156,6 +168,34 @@ export default function AppRouter() {
     '/asignaciones': {
       title: 'Asignaciones academicas',
       component: <AsignacionesPage />,
+    },
+    '/evaluaciones-notas': {
+      title: 'Evaluaciones y notas',
+      component: <EvaluacionesNotasPage />,
+    },
+    '/aprobacion-cup': {
+      title: 'Aprobacion CUP',
+      component: <AprobacionPage />,
+    },
+    '/admision-cupos': {
+      title: 'Admision por cupos',
+      component: <AdmisionPage />,
+    },
+    '/publicacion-resultados': {
+      title: 'Publicacion de resultados',
+      component: <PublicacionResultadosPage />,
+    },
+    '/reportes': {
+      title: 'Reportes',
+      component: <ReportesPage />,
+    },
+    '/reportes-voz': {
+      title: 'Reportes por voz',
+      component: <ReportesVozPage />,
+    },
+    '/historial-cup': {
+      title: 'Historial CUP',
+      component: <HistorialGestionesPage />,
     },
   }
 
